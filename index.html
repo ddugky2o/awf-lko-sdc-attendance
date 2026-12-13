@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaushal Rural Skill Portal — Centralized Cloud &amp; Google Drive Attendance MIS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for real .xlsx Excel export & Google Drive Excel Backup -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Google Identity Services (for Direct Google Drive Auto-Backup) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #eef2f6;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tricolor-bar {
+      background: linear-gradient(90deg, #ff9933 0%, #ff9933 33.33%, #ffffff 33.33%, #ffffff 66.66%, #138808 66.66%, #138808 100%);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+    @media print {
+      header, nav, .no-print, #toastContainer { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Government / Skill India Accent Strip -->
+  <div class="tricolor-bar h-1.5 w-full"></div>
+
+  <!-- Main Header -->
+  <header class="bg-slate-950 text-white shadow-xl sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand / Centre Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shrink-0 border border-amber-300/40">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="headerCentreName" class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+              KAUSHAL RURAL SKILL DEVELOPMENT CENTRE
+            </h1>
+            <span id="cloudSyncBadge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+              Central Cloud Sync
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Centre ID: <span id="headerCentreCode" class="font-mono text-amber-300 font-semibold">UP-LKO-042</span> &bull; Multi-Device Centralized MIS &amp; Google Drive Backup
+          </p>
+        </div>
+      </div>
+
+      <!-- Status Pills: Google Drive + Admin Lock + Live IST Clock -->
+      <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2">
+        <!-- Google Drive Status & Quick Connect/Backup -->
+        <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+          <span id="driveStatusPill" class="text-[11px] font-bold text-sky-300 flex items-center gap-1">
+            ☁️ Drive: Standby
+          </span>
+          <button type="button" id="btnDriveConnect" onclick="connectGoogleDrive()" class="text-[10px] font-extrabold bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded-lg transition">
+            Connect Drive
+          </button>
+          <button type="button" id="btnDriveBackupNow" onclick="backupAllToGoogleDrive()" class="hidden text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg transition">
+            Backup Now
+          </button>
+        </div>
+
+        <!-- Admin Lock / Unlock Control -->
+        <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+          <span id="roleBadge" class="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
+            🔒 MIS / Staff View
+          </span>
+          <button type="button" id="btnOpenAdminLogin" onclick="openAdminLoginModal()" class="text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg transition">
+            Admin Unlock
+          </button>
+          <button type="button" id="btnAdminLogout" onclick="logoutAdminMode()" class="hidden text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded-lg transition">
+            Lock Admin
+          </button>
+        </div>
+
+        <!-- Live IST Digital Clock -->
+        <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          <div>
+            <div id="liveClockTime" class="text-xs sm:text-sm font-mono font-bold text-white tracking-wider">00:00:00 AM</div>
+            <div id="liveClockDate" class="text-[10px] text-slate-400">Loading date...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-900/95 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar gap-1.5 py-2">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active-nav flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-indigo-600 text-white shadow-md">
+          <span>📊</span> Kaushal Executive Dashboard
+        </button>
+        <button onclick="switchTab('mark')" id="nav-mark" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span>🤳</span> Mark Selfie Attendance
+        </button>
+        <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span>📑</span> Daily / Weekly / Monthly Reports
+        </button>
+        <button onclick="switchTab('staff')" id="nav-staff" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span>🛡️</span> Staff, Designations &amp; Admin Settings
+          <span id="navLockIcon" class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300">Locked</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: KAUSHAL EXECUTIVE DASHBOARD                       -->
+    <!-- ========================================================= -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Executive Hero Banner with Multi-Device & Drive Info -->
+      <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-800/50">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[11px] font-bold uppercase tracking-wider">
+                🇮🇳 Skill India &bull; DDU-GKY MIS
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
+                🌐 Multi-Device Centralized Cloud Active
+              </span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
+              Centralized Centre Attendance &amp; Punctuality Dashboard
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+              Every punch from mobile phones, tablets, or desktops syncs to one centralized cloud register &amp; Google Drive folder (<code class="text-amber-300 font-mono">Kaushal_Attendance_Selfies_&_Records</code>). Active Shift Rule: <strong id="bannerShiftPolicy" class="text-amber-300">09:00 AM - 05:30 PM (Late after 09:30 AM, Full Day 8h)</strong>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button onclick="switchTab('mark')" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-lg shadow-amber-500/25 transition flex items-center gap-2">
+              <span>📸</span> Mark Selfie Attendance
+            </button>
+            <button onclick="switchTab('reports')" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-2xl border border-white/20 transition flex items-center gap-2">
+              <span>📊</span> Generate MIS Report
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Rich Gradient-Accented KPI Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-indigo-600"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Staff</span>
+            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">👥</span>
+          </div>
+          <div id="kpiTotalStaff" class="text-3xl font-black text-slate-900 mt-2">0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Centralized Admin Roster</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-emerald-500"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Present Today</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">✅</span>
+          </div>
+          <div id="kpiPresentToday" class="text-3xl font-black text-emerald-600 mt-2">0</div>
+          <p id="kpiOnTimeSubtext" class="text-[11px] text-emerald-700 font-medium mt-1">0 On-Time &bull; 0 Checked-Out</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-amber-500"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Late Arrivals</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base">⏰</span>
+          </div>
+          <div id="kpiLateToday" class="text-3xl font-black text-amber-600 mt-2">0</div>
+          <p id="kpiLateSubtext" class="text-[11px] text-slate-500 mt-1">After grace cutoff</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-rose-500"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Absent / Pending</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-base">⚠️</span>
+          </div>
+          <div id="kpiAbsentToday" class="text-3xl font-black text-rose-600 mt-2">0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Not punched in today</p>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-sky-500"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Compliance %</span>
+            <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base">📈</span>
+          </div>
+          <div id="kpiAttendanceRate" class="text-3xl font-black text-sky-600 mt-2">0%</div>
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+            <div id="kpiAttendanceBar" class="bg-gradient-to-r from-sky-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Row: 7-Day Attendance Stacked Bar Chart + Department Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">7-Day Attendance &amp; Punctuality Trend</h3>
+              <p class="text-xs text-slate-500">Daily headcount across all devices (On-Time vs. Late Arrivals)</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> On-Time</span>
+              <span class="flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Late</span>
+            </div>
+          </div>
+          <div id="weeklyTrendChart" class="grid grid-cols-7 gap-2.5 items-end h-48 pt-4 border-b border-slate-100 pb-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Department-Wise Attendance</h3>
+              <p class="text-xs text-slate-500">Live staffing compliance by functional wing</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Live MIS</span>
+          </div>
+          <div id="roleBreakdownList" class="space-y-3 max-h-52 overflow-y-auto pr-1">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Live Attendance Register -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Today's Centralized Attendance Register</h3>
+            <p class="text-xs text-slate-500">Click any selfie thumbnail to inspect full-size timestamped geo-watermark &amp; Drive sync status.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="dashboardStatusFilter" onchange="renderDashboardTable()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Status</option>
+              <option value="PRESENT">On-Time Present</option>
+              <option value="LATE">Late Arrival</option>
+              <option value="PENDING">Absent / Pending</option>
+            </select>
+            <input type="text" id="dashboardSearchInput" oninput="renderDashboardTable()" placeholder="Search name, ID or role..." class="w-full sm:w-56 rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Selfie Proof</th>
+                <th class="py-3 px-4 font-bold">Staff &amp; Designation</th>
+                <th class="py-3 px-4 font-bold">Check-In</th>
+                <th class="py-3 px-4 font-bold">Check-Out</th>
+                <th class="py-3 px-4 font-bold">Working Time</th>
+                <th class="py-3 px-4 font-bold">Punctuality</th>
+                <th class="py-3 px-4 font-bold text-right">Quick Punch</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardAttendanceTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: MARK DAILY SELFIE ATTENDANCE WITH TIMESTAMP       -->
+    <!-- ========================================================= -->
+    <section id="view-mark" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Staff Selection & Punch Controls -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Step 1 &bull; Staff Identity</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">Daily Selfie Attendance</h2>
+            <p class="text-xs text-slate-500 mt-1">Select your name, choose Check-In or Check-Out, and capture a live geo-stamped selfie.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Select Registered Staff *</label>
+            <select id="markStaffSelect" onchange="onMarkStaffChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <!-- Populated dynamically -->
+            </select>
+            <div id="selectedStaffMeta" class="mt-2.5 text-xs text-slate-600 bg-indigo-50/70 rounded-xl p-3 border border-indigo-100 hidden space-y-1"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Attendance Punch Type *</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="setPunchType('CHECK_IN')" id="btnPunchIn" class="py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                <span>🟢</span> Check-In
+              </button>
+              <button type="button" onclick="setPunchType('CHECK_OUT')" id="btnPunchOut" class="py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition">
+                <span>🔴</span> Check-Out
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-700">GPS / Centre Location Tag</label>
+              <button type="button" onclick="detectLiveGPSLocation()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800">
+                📍 Auto-Detect GPS
+              </button>
+            </div>
+            <input type="text" id="markLocationInput" value="Kaushal Kendra Centre (UP-LKO-042)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Session / Field Remarks (Optional)</label>
+            <input type="text" id="markRemarkInput" placeholder="e.g., Morning batch class, mobilisation visit..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <button type="button" onclick="submitAttendanceRecord()" id="submitAttendanceBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+            <span>☁️</span> Save to Central Cloud &amp; Google Drive
+          </button>
+        </div>
+
+        <!-- Right Column: Live Camera / Upload & Timestamped Selfie Preview -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Step 2 &bull; Tamper-Evident Selfie</span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Live Camera &amp; Automatic Time-Stamp</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="startCameraStream()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                <span>📷</span> Open Camera
+              </button>
+              <label class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                <span>🖼️</span> Upload Selfie
+                <input type="file" id="selfieFileInput" accept="image/*" capture="user" onchange="handleSelfieFileUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="cameraViewportWrapper" class="relative bg-slate-950 rounded-2xl overflow-hidden aspect-video flex items-center justify-center border border-slate-800">
+            <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover scale-x-[-1]"></video>
+            <div id="cameraPlaceholder" class="text-center p-6 space-y-2">
+              <div class="w-14 h-14 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center mx-auto text-2xl">🤳</div>
+              <p class="text-sm font-bold text-slate-200">Camera Preview Standby</p>
+              <p class="text-xs text-slate-400 max-w-xs mx-auto">Click <strong>Open Camera</strong> to take a live selfie or <strong>Upload Selfie</strong> to burn live IST date, time &amp; GPS watermark.</p>
+            </div>
+            <button type="button" id="captureSelfieBtn" onclick="capturePhotoFromVideo()" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-lg transition flex items-center gap-2">
+              <span>📸</span> Capture Selfie Now
+            </button>
+          </div>
+
+          <canvas id="stampCanvas" class="hidden"></canvas>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Stamped Selfie Proof</span>
+              <span id="stampStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Awaiting Selfie</span>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-full sm:w-64 aspect-video rounded-xl bg-slate-200 border border-dashed border-slate-400 flex items-center justify-center text-xs text-slate-500 overflow-hidden">
+                <img id="stampedSelfieImg" src="" alt="Stamped Selfie Preview" class="hidden w-full h-full object-cover" />
+                <span id="stampedEmptyText">No selfie captured yet</span>
+              </div>
+              <div class="text-xs text-slate-600 space-y-1 flex-1">
+                <p class="font-bold text-slate-800">Embedded Audit Watermark:</p>
+                <p>&bull; Staff Name, ID &amp; Admin-Verified Designation</p>
+                <p>&bull; Exact System Date &amp; IST Time (HH:MM:SS)</p>
+                <p>&bull; Auto-uploaded to Central Cloud &amp; Google Drive</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: DAILY, WEEKLY & MONTHLY REPORTS + EXCEL EXPORT      -->
+    <!-- ========================================================= -->
+    <section id="view-reports" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Centralized MIS Compliance &amp; Audit</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">Attendance Reports (Daily, Weekly &amp; Monthly)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Unified across all staff devices. Export multi-sheet Excel (<code>.xlsx</code>), Print, or Backup directly to Google Drive.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl border border-slate-300 transition">
+              🖨️ Print Sheet
+            </button>
+            <button type="button" onclick="backupAllToGoogleDrive()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition">
+              ☁️ Save Excel to Google Drive
+            </button>
+            <button type="button" onclick="exportReportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+              <span>📥</span> Download Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <!-- Period Switcher & Filters -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100 items-end no-print">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Report Frequency</label>
+            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+              <button type="button" onclick="setReportMode('DAILY')" id="mode-DAILY" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition">Daily</button>
+              <button type="button" onclick="setReportMode('WEEKLY')" id="mode-WEEKLY" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Weekly</button>
+              <button type="button" onclick="setReportMode('MONTHLY')" id="mode-MONTHLY" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Monthly</button>
+            </div>
+          </div>
+
+          <div id="filterDailyContainer" class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Select Date</label>
+            <input type="date" id="reportDailyDate" onchange="renderReportsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="filterWeeklyContainer" class="md:col-span-3 hidden">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Week Ending Date (7 Days)</label>
+            <input type="date" id="reportWeeklyEndDate" onchange="renderReportsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="filterMonthlyContainer" class="md:col-span-3 hidden">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Select Month</label>
+            <input type="month" id="reportMonthlyPicker" onchange="renderReportsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Filter Department</label>
+            <select id="reportDeptFilter" onchange="renderReportsView()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Departments</option>
+              <option value="Management & Leadership">Management &amp; Leadership</option>
+              <option value="Training & Academics">Training &amp; Academics</option>
+              <option value="MIS, Mobilisation & Placement">MIS, Mobilisation &amp; Placement</option>
+              <option value="Hostel & Security">Hostel &amp; Security</option>
+              <option value="Kitchen & Housekeeping">Kitchen &amp; Housekeeping</option>
+              <option value="Admin & Accounts">Admin &amp; Accounts</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Filter Staff Member</label>
+            <select id="reportStaffFilter" onchange="renderReportsView()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Staff Members</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Summary Cards -->
+      <div id="reportSummaryCards" class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Report Data Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 id="reportTableTitle" class="text-base font-extrabold text-slate-900">Daily Attendance Report</h3>
+            <p id="reportTableSubtitle" class="text-xs text-slate-500">Showing records</p>
+          </div>
+          <span id="reportRowCountBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto">0 records</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr id="reportTableHeadRow" class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <!-- Dynamic headers -->
+              </tr>
+            </thead>
+            <tbody id="reportTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: ADMIN-PROTECTED STAFF, DESIGNATIONS & POLICY      -->
+    <!-- ========================================================= -->
+    <section id="view-staff" class="hidden space-y-6">
+      <!-- Admin Lock Warning Banner (Visible when in MIS / Staff Mode) -->
+      <div id="adminReadOnlyBanner" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">🔒</div>
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-950">Read-Only Mode (MIS &amp; Trainer Protection Active)</h3>
+            <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
+              Only the <strong>Centre Admin</strong> can add/edit/delete staff, edit the 18+ designations, change shift/late timings, or configure Google Drive &amp; Admin PIN.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="openAdminLoginModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow shrink-0 transition">
+          🔑 Unlock as Centre Admin
+        </button>
+      </div>
+
+      <!-- Top Sub-Navigation & Admin Header -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase tracking-wider">
+            Centralized Admin Master Governance
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Staff Roster, Designations, Shift Policy &amp; Drive Backup</h2>
+          <p class="text-xs text-slate-500">All updates save persistently to Cloud Firestore &amp; local storage across every connected device.</p>
+        </div>
+
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-1 self-start lg:self-auto">
+          <button type="button" onclick="setAdminSubTab('STAFF')" id="adminSubTab-STAFF" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
+            👥 Staff Directory (<span id="badgeStaffCount">0</span>)
+          </button>
+          <button type="button" onclick="setAdminSubTab('DESIGNATIONS')" id="adminSubTab-DESIGNATIONS" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            🏷️ Designation Master (<span id="badgeDesignationCount">0</span>)
+          </button>
+          <button type="button" onclick="setAdminSubTab('SETTINGS')" id="adminSubTab-SETTINGS" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            ⚙️ Shift, PIN &amp; Google Drive
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL A: STAFF DIRECTORY & ADD STAFF -->
+      <div id="adminPanel-STAFF" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="addStaffFormWrapper" class="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 self-start">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Admin HR Registration</span>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Add New Staff Member</h3>
+          <p class="text-xs text-slate-500 mt-1 mb-4">Protected staff records cannot be modified or deleted by MIS/Trainers.</p>
+
+          <form id="addStaffForm" onsubmit="handleAddStaff(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Staff ID *</label>
+              <input type="text" id="newStaffId" required placeholder="e.g., KRS-107" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+              <input type="text" id="newStaffName" required placeholder="e.g., Anjali Verma" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-700">Designation / Role *</label>
+                <button type="button" onclick="openQuickAddDesignationModal('newStaffRole')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800">
+                  + Add New Designation
+                </button>
+              </div>
+              <select id="newStaffRole" required onchange="onNewStaffDesignationChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+              <input type="tel" id="newStaffMobile" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Assigned Shift</label>
+              <select id="newStaffShift" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="09:00 AM - 05:30 PM">09:00 AM - 05:30 PM (General Day)</option>
+                <option value="08:30 AM - 05:00 PM">08:30 AM - 05:00 PM (Morning Batch)</option>
+                <option value="10:00 AM - 06:30 PM">10:00 AM - 06:30 PM (Field/Mobilisation)</option>
+                <option value="06:00 AM - 02:30 PM">06:00 AM - 02:30 PM (Morning Kitchen/HK)</option>
+                <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Hostel/Kitchen)</option>
+                <option value="08:00 PM - 08:00 AM">08:00 PM - 08:00 AM (Night Security/Warden)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 mt-2">
+              <span>➕</span> Add Protected Staff to Cloud
+            </button>
+          </form>
+        </div>
+
+        <div id="staffDirectoryCard" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Registered Centre Staff Roster</h3>
+              <p class="text-xs text-slate-500">Admin-locked records cannot be edited or removed without Admin PIN</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="staffDeptFilter" onchange="renderStaffDirectory()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL">All Departments</option>
+                <option value="Management & Leadership">Management &amp; Leadership</option>
+                <option value="Training & Academics">Training &amp; Academics</option>
+                <option value="MIS, Mobilisation & Placement">MIS, Mobilisation &amp; Placement</option>
+                <option value="Hostel & Security">Hostel &amp; Security</option>
+                <option value="Kitchen & Housekeeping">Kitchen &amp; Housekeeping</option>
+                <option value="Admin & Accounts">Admin &amp; Accounts</option>
+              </select>
+              <input type="text" id="staffSearchInput" oninput="renderStaffDirectory()" placeholder="Search ID, name or role..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-48" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-bold">Staff ID</th>
+                  <th class="py-3 px-4 font-bold">Name &amp; Mobile</th>
+                  <th class="py-3 px-4 font-bold">Designation &amp; Dept</th>
+                  <th class="py-3 px-4 font-bold">Shift</th>
+                  <th class="py-3 px-4 font-bold text-right">Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody id="staffDirectoryTableBody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL B: ADMIN DESIGNATION MASTER (EDIT ALL 18 + ADD NEW) -->
+      <div id="adminPanel-DESIGNATIONS" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="addDesignationFormWrapper" class="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 self-start">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Admin Role Builder</span>
+            <button type="button" onclick="confirmResetDesignations()" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 underline">
+              Reload 18 Defaults
+            </button>
+          </div>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Add New Designation</h3>
+          <p class="text-xs text-slate-500 mt-1 mb-4">Create custom roles or click <strong>Edit</strong> on any of the 18 pre-loaded designations to modify their title, department, or shift.</p>
+
+          <form id="addDesignationForm" onsubmit="handleAddDesignation(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Designation Title *</label>
+              <input type="text" id="newDesigTitle" required placeholder="e.g., Quality Assurance Officer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Department / Category *</label>
+              <select id="newDesigCategory" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Management & Leadership">Management &amp; Leadership</option>
+                <option value="Training & Academics">Training &amp; Academics</option>
+                <option value="MIS, Mobilisation & Placement">MIS, Mobilisation &amp; Placement</option>
+                <option value="Hostel & Security">Hostel &amp; Security</option>
+                <option value="Kitchen & Housekeeping">Kitchen &amp; Housekeeping</option>
+                <option value="Admin & Accounts">Admin &amp; Accounts</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Default Shift Timing</label>
+              <select id="newDesigShift" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="09:00 AM - 05:30 PM">09:00 AM - 05:30 PM (General Day)</option>
+                <option value="08:30 AM - 05:00 PM">08:30 AM - 05:00 PM (Morning Batch)</option>
+                <option value="10:00 AM - 06:30 PM">10:00 AM - 06:30 PM (Field/Mobilisation)</option>
+                <option value="06:00 AM - 02:30 PM">06:00 AM - 02:30 PM (Morning Kitchen/HK)</option>
+                <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Hostel/Kitchen)</option>
+                <option value="08:00 PM - 08:00 AM">08:00 PM - 08:00 AM (Night Security/Warden)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Role Responsibility / Note</label>
+              <input type="text" id="newDesigNote" placeholder="e.g., SOP compliance, batch monitoring" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 mt-2">
+              <span>💾</span> Save Designation to Cloud
+            </button>
+          </form>
+        </div>
+
+        <div id="designationMasterCard" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Training Centre Designation Master List</h3>
+              <p class="text-xs text-slate-500">All 18 pre-loaded DDU-GKY / Skill roles are editable by Admin &amp; sync across all staff.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="desigCategoryFilter" onchange="renderDesignationMaster()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL">All Categories</option>
+                <option value="Management & Leadership">Management &amp; Leadership</option>
+                <option value="Training & Academics">Training &amp; Academics</option>
+                <option value="MIS, Mobilisation & Placement">MIS, Mobilisation &amp; Placement</option>
+                <option value="Hostel & Security">Hostel &amp; Security</option>
+                <option value="Kitchen & Housekeeping">Kitchen &amp; Housekeeping</option>
+                <option value="Admin & Accounts">Admin &amp; Accounts</option>
+              </select>
+              <input type="text" id="desigSearchInput" oninput="renderDesignationMaster()" placeholder="Filter designations..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-44" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-bold">Designation Title</th>
+                  <th class="py-3 px-4 font-bold">Department / Category</th>
+                  <th class="py-3 px-4 font-bold">Default Shift</th>
+                  <th class="py-3 px-4 font-bold text-center">Staff</th>
+                  <th class="py-3 px-4 font-bold text-right">Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody id="designationMasterTableBody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL C: SHIFT POLICY, ADMIN PIN & GOOGLE DRIVE AUTO-BACKUP -->
+      <div id="adminPanel-SETTINGS" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: Shift Time, Late Cutoff & Centre Identity -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Persistent Timing &amp; Centre Engine</span>
+            <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Configure Shift Timing, Late Cutoff &amp; Centre Details</h3>
+            <p class="text-xs text-slate-500 mt-1">Changes save persistently to Cloud &amp; Local Storage and immediately apply to all dashboard &amp; report calculations.</p>
+          </div>
+
+          <form id="policySettingsForm" onsubmit="handleSavePolicySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Training Centre Name *</label>
+              <input type="text" id="cfgCentreName" required value="KAUSHAL RURAL SKILL DEVELOPMENT CENTRE" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Centre Code / ID *</label>
+              <input type="text" id="cfgCentreCode" required value="UP-LKO-042" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift Start Time *</label>
+              <input type="time" id="cfgShiftStart" required value="09:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift End Time *</label>
+              <input type="time" id="cfgShiftEnd" required value="17:30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Late Grace Period (Minutes) *</label>
+              <input type="number" id="cfgGraceMinutes" required min="0" max="180" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="text-[11px] text-slate-400 mt-1">e.g., 30 mins after 09:00 AM = Late after 09:30 AM</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Full-Day / Half-Day Hours *</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="cfgFullDayHours" required min="4" max="16" step="0.5" value="8" title="Full Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="number" id="cfgHalfDayHours" required min="2" max="8" step="0.5" value="4" title="Half Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Left: Full-Day hrs &bull; Right: Half-Day hrs</p>
+            </div>
+
+            <div class="sm:col-span-2 pt-2">
+              <button type="submit" id="btnSavePolicySettings" class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition">
+                💾 Save &amp; Apply Shift Timing Policy
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right 5 Cols: Admin PIN Change + Google Drive Auto-Backup Configuration -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Admin PIN Update Card -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3.5">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-rose-600">Centre Admin Security</span>
+              <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Update Admin Master PIN</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Default PIN is <code class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">1234</code>. Once updated, the new PIN saves permanently across reloads.</p>
+            </div>
+
+            <form onsubmit="handleChangeAdminPin(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Current Admin PIN *</label>
+                <input type="password" id="currentAdminPinInput" required placeholder="Enter current PIN (e.g. 1234)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">New 4-to-8 Digit Admin PIN *</label>
+                <input type="password" id="newAdminPinInput" required minlength="4" maxlength="8" placeholder="Enter new Admin PIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <button type="submit" id="btnUpdateAdminPin" class="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl shadow transition">
+                🔐 Update &amp; Save Admin PIN
+              </button>
+            </form>
+          </div>
+
+          <!-- Google Drive Auto-Backup Integration Card -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3.5">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Google Drive Cloud Storage</span>
+              <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Auto-Save Selfies &amp; Records to Google Drive</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your Google account to automatically create folder <code class="font-mono text-sky-700 font-bold">Kaushal_Attendance_Selfies_&_Records</code> and upload every stamped selfie + Excel/JSON backup.</p>
+            </div>
+
+            <form onsubmit="handleSaveGoogleDriveConfig(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Google OAuth 2.0 Web Client ID</label>
+                <input type="text" id="cfgGoogleClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <p class="text-[10px] text-slate-400 mt-1">Paste your Google Cloud OAuth Client ID (Drive API enabled) &amp; click Connect Drive.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" id="btnSaveDriveClientId" class="flex-1 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white font-bold text-xs py-2 px-3 rounded-xl transition">
+                  Save Client ID
+                </button>
+                <button type="button" onclick="connectGoogleDrive()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-xl transition">
+                  Connect Google Drive
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-auto">
+    Kaushal Rural Skill Development Centre &bull; Centralized Multi-Device Cloud MIS &amp; Google Drive Auto-Backup Portal
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADMIN UNLOCK LOGIN MODAL                         -->
+  <!-- ========================================================= -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAdminLoginModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h4 class="text-sm font-extrabold">Centre Admin Authentication</h4>
+          <p class="text-[11px] text-amber-300">Unlock Staff, Designations &amp; Policy Controls</p>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">✕</button>
+      </div>
+      <form onsubmit="handleAdminUnlockSubmit(event)" class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Enter the Centre Admin PIN to unlock master edits. (Initial default PIN: <strong class="font-mono text-slate-900">1234</strong> — updates immediately when changed in Settings).
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Admin Security PIN *</label>
+          <input type="password" id="adminPinVerifyInput" required placeholder="••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono font-bold tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 shadow">Unlock Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: SELFIE LIGHTBOX INSPECTION                       -->
+  <!-- ========================================================= -->
+  <div id="selfieModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeSelfieModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h4 id="modalSelfieTitle" class="text-sm font-bold">Staff Selfie Verification</h4>
+          <p id="modalSelfieSubtitle" class="text-[11px] text-slate-300">Timestamped Geo-Proof</p>
+        </div>
+        <button onclick="closeSelfieModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">✕</button>
+      </div>
+      <div class="bg-slate-950 flex items-center justify-center p-2">
+        <img id="modalSelfieImage" src="" alt="Verified Selfie" class="max-h-[65vh] w-auto rounded-lg object-contain" />
+      </div>
+      <div class="p-4 bg-slate-50 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <span id="modalSelfieMeta" class="font-medium">Location: Verified</span>
+        <button onclick="closeSelfieModal()" class="bg-slate-800 text-white font-semibold px-4 py-1.5 rounded-lg hover:bg-slate-700">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: CUSTOM CONFIRMATION DIALOG (NO alert/confirm)    -->
+  <!-- ========================================================= -->
+  <div id="confirmDialogModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">⚠️</div>
+        <div>
+          <h4 id="confirmDialogTitle" class="text-base font-bold text-slate-900">Confirm Action</h4>
+          <p id="confirmDialogMessage" class="text-xs text-slate-500 mt-0.5">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeConfirmDialog()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirmDialogActionBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: EDIT STAFF DESIGNATION & DETAILS (ADMIN ONLY)    -->
+  <!-- ========================================================= -->
+  <div id="editStaffModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeEditStaffModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h4 class="text-sm font-bold">Edit Staff Designation &amp; Details</h4>
+          <p id="editStaffSubtitle" class="text-[11px] text-amber-300 font-mono">Staff ID: -</p>
+        </div>
+        <button onclick="closeEditStaffModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">✕</button>
+      </div>
+
+      <form id="editStaffForm" onsubmit="handleSaveEditedStaff(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="editStaffIdHidden" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+          <input type="text" id="editStaffName" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">Select Designation from Master *</label>
+            <button type="button" onclick="openQuickAddDesignationModal('editStaffRole')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800">
+              + Create New Role
+            </button>
+          </div>
+          <select id="editStaffRole" required class="w-full rounded-xl border-2 border-indigo-200 bg-indigo-50/30 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+            <input type="tel" id="editStaffMobile" required pattern="[0-9]{10}" maxlength="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Assigned Shift</label>
+            <select id="editStaffShift" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="09:00 AM - 05:30 PM">09:00 AM - 05:30 PM (General Day)</option>
+              <option value="08:30 AM - 05:00 PM">08:30 AM - 05:00 PM (Morning Batch)</option>
+              <option value="10:00 AM - 06:30 PM">10:00 AM - 06:30 PM (Field/Mobilisation)</option>
+              <option value="06:00 AM - 02:30 PM">06:00 AM - 02:30 PM (Morning Kitchen/HK)</option>
+              <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Hostel/Kitchen)</option>
+              <option value="08:00 PM - 08:00 AM">08:00 PM - 08:00 AM (Night Security/Warden)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeEditStaffModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: EDIT OR QUICK-ADD DESIGNATION (ALL 18+ ROLES)    -->
+  <!-- ========================================================= -->
+  <div id="designationModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeDesignationModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h4 id="designationModalTitle" class="text-sm font-bold">Edit Designation</h4>
+          <p class="text-[11px] text-amber-300">Updates assigned staff &amp; reports automatically</p>
+        </div>
+        <button onclick="closeDesignationModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">✕</button>
+      </div>
+
+      <form onsubmit="handleSaveDesignationModal(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="desigModalIdHidden" />
+        <input type="hidden" id="desigModalTargetSelectHidden" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Designation Title *</label>
+          <input type="text" id="desigModalTitleInput" required placeholder="e.g., Girls Hostel Warden" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Department / Category *</label>
+          <select id="desigModalCategoryInput" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Management & Leadership">Management &amp; Leadership</option>
+            <option value="Training & Academics">Training &amp; Academics</option>
+            <option value="MIS, Mobilisation & Placement">MIS, Mobilisation &amp; Placement</option>
+            <option value="Hostel & Security">Hostel &amp; Security</option>
+            <option value="Kitchen & Housekeeping">Kitchen &amp; Housekeeping</option>
+            <option value="Admin & Accounts">Admin &amp; Accounts</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Default Shift Timing</label>
+          <select id="desigModalShiftInput" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="09:00 AM - 05:30 PM">09:00 AM - 05:30 PM (General Day)</option>
+            <option value="08:30 AM - 05:00 PM">08:30 AM - 05:00 PM (Morning Batch)</option>
+            <option value="10:00 AM - 06:30 PM">10:00 AM - 06:30 PM (Field/Mobilisation)</option>
+            <option value="06:00 AM - 02:30 PM">06:00 AM - 02:30 PM (Morning Kitchen/HK)</option>
+            <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Hostel/Kitchen)</option>
+            <option value="08:00 PM - 08:00 AM">08:00 PM - 08:00 AM (Night Security/Warden)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Role Responsibility / Note</label>
+          <input type="text" id="desigModalNoteInput" placeholder="Brief summary of responsibilities" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeDesignationModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 shadow transition">Save Designation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC (CENTRALIZED FIRESTORE + GOOGLE DRIVE)  -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 18 PRE-LOADED TRAINING CENTRE DESIGNATIONS
+    // =========================================================================
+    const DEFAULT_DESIGNATIONS = [
+      { id: 'DES-01', title: 'State Head', category: 'Management & Leadership', defaultShift: '09:00 AM - 05:30 PM', note: 'State-level skill project oversight & governance' },
+      { id: 'DES-02', title: 'Project Head', category: 'Management & Leadership', defaultShift: '09:00 AM - 05:30 PM', note: 'Overall DDU-GKY / skill project target & execution' },
+      { id: 'DES-03', title: 'Centre Head', category: 'Management & Leadership', defaultShift: '09:00 AM - 05:30 PM', note: 'Overall training centre operations & compliance' },
+      { id: 'DES-04', title: 'Centre Manager', category: 'Management & Leadership', defaultShift: '09:00 AM - 05:30 PM', note: 'Day-to-day batch, staff & facility administration' },
+      { id: 'DES-05', title: 'Domain Trainer', category: 'Training & Academics', defaultShift: '08:30 AM - 05:00 PM', note: 'Trade theory, practical lab & OJT training' },
+      { id: 'DES-06', title: 'Non-Domain Trainer', category: 'Training & Academics', defaultShift: '08:30 AM - 05:00 PM', note: 'IT literacy, English & Soft Skills modules' },
+      { id: 'DES-07', title: 'MIS Executive', category: 'MIS, Mobilisation & Placement', defaultShift: '09:00 AM - 05:30 PM', note: 'Kaushal Bharat / Kaushal Panjee portal & documentation' },
+      { id: 'DES-08', title: 'Mobiliser', category: 'MIS, Mobilisation & Placement', defaultShift: '10:00 AM - 06:30 PM', note: 'Rural candidate counselling & batch mobilisation' },
+      { id: 'DES-09', title: 'Placement Coordinator', category: 'MIS, Mobilisation & Placement', defaultShift: '09:00 AM - 05:30 PM', note: 'Employer tie-ups, interviews & post-placement tracking' },
+      { id: 'DES-10', title: 'Girls Hostel Warden', category: 'Hostel & Security', defaultShift: '02:00 PM - 10:00 PM', note: 'Female residential hostel safety, discipline & welfare' },
+      { id: 'DES-11', title: 'Boys Hostel Warden', category: 'Hostel & Security', defaultShift: '02:00 PM - 10:00 PM', note: 'Male residential hostel safety, discipline & welfare' },
+      { id: 'DES-12', title: 'Security Guard', category: 'Hostel & Security', defaultShift: '08:00 PM - 08:00 AM', note: '24x7 gate entry register & campus security' },
+      { id: 'DES-13', title: 'Cook', category: 'Kitchen & Housekeeping', defaultShift: '06:00 AM - 02:30 PM', note: 'Hygienic residential mess meal preparation' },
+      { id: 'DES-14', title: 'Canteen Staff', category: 'Kitchen & Housekeeping', defaultShift: '06:00 AM - 02:30 PM', note: 'Dining hall serving, ration & kitchen support' },
+      { id: 'DES-15', title: 'HK Staff', category: 'Kitchen & Housekeeping', defaultShift: '08:30 AM - 05:00 PM', note: 'Classrooms, labs & hostel housekeeping' },
+      { id: 'DES-16', title: 'Sweeper', category: 'Kitchen & Housekeeping', defaultShift: '06:00 AM - 02:30 PM', note: 'Campus sanitation & washroom cleanliness' },
+      { id: 'DES-17', title: 'Accountant', category: 'Admin & Accounts', defaultShift: '09:00 AM - 05:30 PM', note: 'Vouchers, stipends, bills & financial compliance' },
+      { id: 'DES-18', title: 'Office Boy / Peon', category: 'Admin & Accounts', defaultShift: '09:00 AM - 05:30 PM', note: 'Office support, dispatch & visitor assistance' }
+    ];
+
+    const DEFAULT_STAFF = [
+      { id: 'KRS-101', name: 'Rajesh Kumar Sharma', role: 'Centre Head', mobile: '9839112201', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
+      { id: 'KRS-102', name: 'Priya Srivastava', role: 'MIS Executive', mobile: '9839112202', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
+      { id: 'KRS-103', name: 'Amitabh Verma', role: 'Domain Trainer', mobile: '9839112203', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
+      { id: 'KRS-104', name: 'Neha Singh', role: 'Non-Domain Trainer', mobile: '9839112204', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
+      { id: 'KRS-105', name: 'Sunita Devi', role: 'Girls Hostel Warden', mobile: '9839112205', shift: '02:00 PM - 10:00 PM', addedByAdmin: true },
+      { id: 'KRS-106', name: 'Ramesh Yadav', role: 'Security Guard', mobile: '9839112206', shift: '08:00 PM - 08:00 AM', addedByAdmin: true }
+    ];
+
+    const DEFAULT_POLICY = {
+      centreName: 'KAUSHAL RURAL SKILL DEVELOPMENT CENTRE',
+      centreCode: 'UP-LKO-042',
+      shiftStart: '09:00',
+      shiftEnd: '17:30',
+      graceMinutes: 30,
+      fullDayHours: 8,
+      halfDayHours: 4,
+      adminPin: '1234',
+      googleClientId: ''
+    };
+
+    const LS_KEYS = {
+      POLICY: 'kaushal_portal_policy_v2',
+      DESIGNATIONS: 'kaushal_portal_designations_v2',
+      STAFF: 'kaushal_portal_staff_v2',
+      ATTENDANCE: 'kaushal_portal_attendance_v2'
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudConnected = false;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'kaushal-skill-portal';
+
+    let isAdminUnlocked = false;
+    let designationsList = [];
+    let staffList = [];
+    let attendanceRecords = [];
+    let centrePolicy = { ...DEFAULT_POLICY };
+
+    // Google Drive OAuth State
+    let googleDriveAccessToken = null;
+    let googleDriveFolderId = null;
+
+    let currentReportMode = 'DAILY';
+    let currentAdminSubTab = 'STAFF';
+    let activeMediaStream = null;
+    let rawCapturedImageElement = null;
+    let finalWatermarkedDataUrl = null;
+    let selectedPunchType = 'CHECK_IN';
+
+    // =========================================================================
+    // PERSISTENT HYBRID CACHE (CLOUD FIRESTORE + LOCAL STORAGE FALLBACK)
+    // =========================================================================
+    function loadFromLocalCache() {
+      try {
+        const cachedPolicy = localStorage.getItem(LS_KEYS.POLICY);
+        if (cachedPolicy) centrePolicy = { ...DEFAULT_POLICY, ...JSON.parse(cachedPolicy) };
+
+        const cachedDesigs = localStorage.getItem(LS_KEYS.DESIGNATIONS);
+        designationsList = cachedDesigs ? JSON.parse(cachedDesigs) : [...DEFAULT_DESIGNATIONS];
+
+        const cachedStaff = localStorage.getItem(LS_KEYS.STAFF);
+        staffList = cachedStaff ? JSON.parse(cachedStaff) : [...DEFAULT_STAFF];
+
+        const cachedAtt = localStorage.getItem(LS_KEYS.ATTENDANCE);
+        attendanceRecords = cachedAtt ? JSON.parse(cachedAtt) : [];
+      } catch (e) {
+        designationsList = [...DEFAULT_DESIGNATIONS];
+        staffList = [...DEFAULT_STAFF];
+        attendanceRecords = [];
+      }
+    }
+
+    function saveToLocalCache() {
+      try {
+        localStorage.setItem(LS_KEYS.POLICY, JSON.stringify(centrePolicy));
+        localStorage.setItem(LS_KEYS.DESIGNATIONS, JSON.stringify(designationsList));
+        localStorage.setItem(LS_KEYS.STAFF, JSON.stringify(staffList));
+        localStorage.setItem(LS_KEYS.ATTENDANCE, JSON.stringify(attendanceRecords));
+      } catch (e) {
+        console.warn('Local cache quota warning:', e);
+      }
+    }
+
+    // =========================================================================
+    // UTILITY HELPERS & TIMING / LATE ENGINE
+    // =========================================================================
+    function getLocalDateString(dateObj = new Date()) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getLocalMonthString(dateObj = new Date()) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${year}-${month}`;
+    }
+
+    function formatTime12Hour(dateObj = new Date()) {
+      return dateObj.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      }).toUpperCase();
+    }
+
+    function format24To12Hour(time24) {
+      if (!time24) return '09:00 AM';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const period = h >= 12 ? 'PM' : 'AM';
+      if (h === 0) h = 12;
+      else if (h > 12) h -= 12;
+      return `${String(h).padStart(2, '0')}:${mStr} ${period}`;
+    }
+
+    function parseTimeToMinutes(timeStr) {
+      if (!timeStr || timeStr === '-') return null;
+      const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+      if (!match) return null;
+      let hours = parseInt(match[1], 10);
+      const mins = parseInt(match[2], 10);
+      const period = match[4].toUpperCase();
+      if (period === 'PM' && hours !== 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+      return hours * 60 + mins;
+    }
+
+    function getShiftCutoffMinutes() {
+      const [h, m] = (centrePolicy.shiftStart || '09:00').split(':').map(Number);
+      return (h * 60) + m + Number(centrePolicy.graceMinutes ?? 30);
+    }
+
+    function calculateLateMinutes(checkInTimeStr) {
+      const inMins = parseTimeToMinutes(checkInTimeStr);
+      if (inMins === null) return 0;
+      const cutoff = getShiftCutoffMinutes();
+      return inMins > cutoff ? (inMins - cutoff) : 0;
+    }
+
+    function calculateDurationInfo(inTimeStr, outTimeStr) {
+      const inMins = parseTimeToMinutes(inTimeStr);
+      const outMins = parseTimeToMinutes(outTimeStr);
+      if (inMins === null || outMins === null || outMins < inMins) {
+        return { text: '-', totalMinutes: 0, dayCategory: 'Active Shift' };
+      }
+      const diff = outMins - inMins;
+      const hrs = Math.floor(diff / 60);
+      const rem = diff % 60;
+      const hoursFloat = diff / 60;
+      let dayCategory = 'Full Day';
+      if (hoursFloat < Number(centrePolicy.halfDayHours || 4)) {
+        dayCategory = 'Short Shift';
+      } else if (hoursFloat < Number(centrePolicy.fullDayHours || 8)) {
+        dayCategory = 'Half Day';
+      }
+      return {
+        text: `${hrs}h ${rem}m`,
+        totalMinutes: diff,
+        dayCategory
+      };
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const palette = {
+        success: 'bg-emerald-950 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-950 text-rose-50 border-rose-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700'
+      };
+      const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 ${palette[type] || palette.info}`;
+      toast.innerHTML = `<span class="text-sm">${icon}</span><span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function startLiveClock() {
+      const updateClock = () => {
+        const now = new Date();
+        document.getElementById('liveClockTime').textContent = formatTime12Hour(now);
+        document.getElementById('liveClockDate').textContent = now.toLocaleDateString('en-IN', {
+          weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
+    }
+
+    // =========================================================================
+    // FIRESTORE PATH HELPERS & CENTRAL CLOUD SYNC
+    // =========================================================================
+    function getPublicCollectionRef(collectionName) {
+      return collection(db, 'artifacts', appId, 'public', 'data', collectionName);
+    }
+
+    function getPublicDocRef(collectionName, docId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId);
+    }
+
+    async function initOnlineCloudPortal() {
+      loadFromLocalCache();
+      refreshAllUI();
+
+      try {
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        if (!firebaseConfig) {
+          updateCloudBadge(false, 'Local Sync Mode');
+          return;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        isCloudConnected = true;
+        updateCloudBadge(true, 'Central Cloud Live');
+        subscribeToRealtimeCollections();
+      } catch (err) {
+        isCloudConnected = false;
+        updateCloudBadge(false, 'Hybrid Local Mode');
+      }
+    }
+
+    function updateCloudBadge(isOnline, labelText) {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      if (isOnline) {
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> ${labelText}`;
+      } else {
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> ${labelText}`;
+      }
+    }
+
+    function subscribeToRealtimeCollections() {
+      if (!currentUser || !db) return;
+
+      // 1. Policy & Admin PIN Listener
+      onSnapshot(
+        getPublicDocRef('settings', 'centrePolicy'),
+        async (snap) => {
+          if (snap.exists()) {
+            centrePolicy = { ...DEFAULT_POLICY, ...snap.data() };
+          } else {
+            await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
+          }
+          saveToLocalCache();
+          syncPolicyToUI();
+          renderDashboard();
+        },
+        (err) => console.error('Policy sync error:', err)
+      );
+
+      // 2. Designations Master Listener
+      onSnapshot(
+        getPublicCollectionRef('designations'),
+        async (snapshot) => {
+          if (snapshot.empty) {
+            for (const d of designationsList) {
+              await setDoc(getPublicDocRef('designations', d.id), d);
+            }
+            return;
+          }
+          designationsList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+          designationsList.sort((a, b) => a.id.localeCompare(b.id));
+          saveToLocalCache();
+          populateDesignationDropdowns();
+          renderDesignationMaster();
+        },
+        (err) => console.error('Designations sync error:', err)
+      );
+
+      // 3. Staff Roster Listener
+      onSnapshot(
+        getPublicCollectionRef('staff'),
+        async (snapshot) => {
+          if (snapshot.empty) {
+            for (const st of staffList) {
+              await setDoc(getPublicDocRef('staff', st.id), st);
+            }
+            return;
+          }
+          staffList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+          staffList.sort((a, b) => a.id.localeCompare(b.id));
+          saveToLocalCache();
+          refreshAllUI();
+        },
+        (err) => console.error('Staff sync error:', err)
+      );
+
+      // 4. Centralized Attendance Logs Listener
+      onSnapshot(
+        getPublicCollectionRef('attendance'),
+        (snapshot) => {
+          attendanceRecords = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+          attendanceRecords.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+          saveToLocalCache();
+          renderDashboard();
+          renderReportsView();
+          onMarkStaffChange();
+        },
+        (err) => console.error('Attendance sync error:', err)
+      );
+    }
+
+    function refreshAllUI() {
+      syncPolicyToUI();
+      populateDesignationDropdowns();
+      populateMarkStaffDropdown();
+      populateReportStaffFilter();
+      renderStaffDirectory();
+      renderDesignationMaster();
+      renderDashboard();
+      renderReportsView();
+    }
+
+    // =========================================================================
+    // GOOGLE DRIVE AUTO-BACKUP (SELFIES + EXCEL/JSON FOLDER SYNC)
+    // =========================================================================
+    async function handleSaveGoogleDriveConfig(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const clientId = document.getElementById('cfgGoogleClientId').value.trim();
+      centrePolicy = { ...centrePolicy, googleClientId: clientId };
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
+      }
+      showToast('Google OAuth Client ID saved persistently!', 'success');
+    }
+
+    function connectGoogleDrive() {
+      const clientId = (centrePolicy.googleClientId || document.getElementById('cfgGoogleClientId')?.value || '').trim();
+      if (!clientId) {
+        showToast('Please enter your Google OAuth 2.0 Client ID in Admin Settings first.', 'info');
+        if (isAdminUnlocked) {
+          switchTab('staff');
+          setAdminSubTab('SETTINGS');
+        }
+        return;
+      }
+
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        showToast('Google Identity Services script still loading. Try again in 2 seconds.', 'error');
+        return;
+      }
+
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: async (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            googleDriveAccessToken = tokenResponse.access_token;
+            document.getElementById('driveStatusPill').innerHTML = '✅ Drive: Connected';
+            document.getElementById('driveStatusPill').className = 'text-[11px] font-bold text-emerald-300 flex items-center gap-1';
+            document.getElementById('btnDriveConnect').classList.add('hidden');
+            document.getElementById('btnDriveBackupNow').classList.remove('hidden');
+            showToast('Google Drive connected! Creating backup folder...', 'success');
+            await ensureGoogleDriveFolder();
+          }
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    async function ensureGoogleDriveFolder() {
+      if (!googleDriveAccessToken) return null;
+      if (googleDriveFolderId) return googleDriveFolderId;
+
+      const folderName = 'Kaushal_Attendance_Selfies_&_Records';
+      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id,name)`;
+
+      const res = await fetch(searchUrl, {
+        headers: { Authorization: `Bearer ${googleDriveAccessToken}` }
+      });
+      const data = await res.json();
+      if (data.files && data.files.length > 0) {
+        googleDriveFolderId = data.files[0].id;
+        return googleDriveFolderId;
+      }
+
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${googleDriveAccessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      const created = await createRes.json();
+      googleDriveFolderId = created.id;
+      return googleDriveFolderId;
+    }
+
+    async function uploadBlobToGoogleDrive(blob, fileName, mimeType) {
+      if (!googleDriveAccessToken) return false;
+      try {
+        const folderId = await ensureGoogleDriveFolder();
+        const metadata = {
+          name: fileName,
+          mimeType: mimeType,
+          parents: folderId ? [folderId] : []
+        };
+
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', blob);
+
+        const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${googleDriveAccessToken}` },
+          body: form
+        });
+        return uploadRes.ok;
+      } catch (e) {
+        console.error('Google Drive upload error:', e);
+        return false;
+      }
+    }
+
+    async function uploadSelfieDataUrlToDrive(dataUrl, fileName) {
+      if (!googleDriveAccessToken || !dataUrl) return;
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      await uploadBlobToGoogleDrive(blob, fileName, 'image/jpeg');
+    }
+
+    async function backupAllToGoogleDrive() {
+      if (!googleDriveAccessToken) {
+        connectGoogleDrive();
+        return;
+      }
+
+      showToast('Uploading full attendance register & JSON backup to Google Drive...', 'info');
+      const todayStr = getLocalDateString();
+
+      // 1. Upload JSON Snapshot
+      const jsonPayload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        centrePolicy,
+        designationsList,
+        staffList,
+        attendanceRecords
+      }, null, 2);
+      const jsonOk = await uploadBlobToGoogleDrive(
+        new Blob([jsonPayload], { type: 'application/json' }),
+        `Kaushal_MIS_Full_Backup_${todayStr}.json`,
+        'application/json'
+      );
+
+      // 2. Upload Excel Workbook Snapshot
+      let xlsxOk = false;
+      if (typeof XLSX !== 'undefined') {
+        const wb = buildAttendanceWorkbook();
+        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        xlsxOk = await uploadBlobToGoogleDrive(
+          new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+          `Kaushal_Attendance_Report_${todayStr}.xlsx`,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+      }
+
+      if (jsonOk || xlsxOk) {
+        showToast('Excel & JSON backup saved inside "Kaushal_Attendance_Selfies_&_Records" on Google Drive!', 'success');
+      } else {
+        showToast('Google Drive backup failed. Please reconnect Drive.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // ROLE-BASED ACCESS CONTROL (ADMIN LOCK vs. MIS/TRAINER READ-ONLY)
+    // =========================================================================
+    function openAdminLoginModal() {
+      document.getElementById('adminPinVerifyInput').value = '';
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPinVerifyInput').focus(), 80);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+    }
+
+    function handleAdminUnlockSubmit(event) {
+      event.preventDefault();
+      const enteredPin = document.getElementById('adminPinVerifyInput').value.trim();
+      const validPin = String(centrePolicy.adminPin || '1234');
+
+      if (enteredPin === validPin) {
+        isAdminUnlocked = true;
+        closeAdminLoginModal();
+        updateAdminAccessUI();
+        showToast('Admin Master Unlocked! Full edit & delete rights enabled.', 'success');
+      } else {
+        showToast('Invalid Admin PIN! Access remains locked.', 'error');
+      }
+    }
+
+    function logoutAdminMode() {
+      isAdminUnlocked = false;
+      updateAdminAccessUI();
+      showToast('Admin locked. Portal switched to MIS / Staff protected mode.', 'info');
+    }
+
+    function updateAdminAccessUI() {
+      const roleBadge = document.getElementById('roleBadge');
+      const btnUnlock = document.getElementById('btnOpenAdminLogin');
+      const btnLogout = document.getElementById('btnAdminLogout');
+      const readOnlyBanner = document.getElementById('adminReadOnlyBanner');
+      const addStaffWrapper = document.getElementById('addStaffFormWrapper');
+      const staffDirCard = document.getElementById('staffDirectoryCard');
+      const addDesigWrapper = document.getElementById('addDesignationFormWrapper');
+      const desigCard = document.getElementById('designationMasterCard');
+      const navLockIcon = document.getElementById('navLockIcon');
+
+      if (isAdminUnlocked) {
+        roleBadge.innerHTML = '🔓 Admin Unlocked';
+        roleBadge.className = 'inline-flex items-center gap-1 text-xs font-extrabold text-emerald-300';
+        btnUnlock.classList.add('hidden');
+        btnLogout.classList.remove('hidden');
+        readOnlyBanner.classList.add('hidden');
+        addStaffWrapper.classList.remove('hidden');
+        staffDirCard.className = 'lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden';
+        addDesigWrapper.classList.remove('hidden');
+        desigCard.className = 'lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden';
+        navLockIcon.textContent = 'Unlocked';
+        navLockIcon.className = 'text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300';
+      } else {
+        roleBadge.innerHTML = '🔒 MIS / Staff View';
+        roleBadge.className = 'inline-flex items-center gap-1 text-xs font-bold text-amber-300';
+        btnUnlock.classList.remove('hidden');
+        btnLogout.classList.add('hidden');
+        readOnlyBanner.classList.remove('hidden');
+        addStaffWrapper.classList.add('hidden');
+        staffDirCard.className = 'lg:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden';
+        addDesigWrapper.classList.add('hidden');
+        desigCard.className = 'lg:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden';
+        navLockIcon.textContent = 'Locked';
+        navLockIcon.className = 'text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300';
+      }
+
+      const policyInputs = [
+        'cfgCentreName', 'cfgCentreCode', 'cfgShiftStart', 'cfgShiftEnd',
+        'cfgGraceMinutes', 'cfgFullDayHours', 'cfgHalfDayHours', 'btnSavePolicySettings',
+        'currentAdminPinInput', 'newAdminPinInput', 'btnUpdateAdminPin',
+        'cfgGoogleClientId', 'btnSaveDriveClientId'
+      ];
+      policyInputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !isAdminUnlocked;
+      });
+
+      renderStaffDirectory();
+      renderDesignationMaster();
+    }
+
+    function requireAdminPermission() {
+      if (!isAdminUnlocked) {
+        showToast('Access Denied: Only Centre Admin can modify master records!', 'error');
+        openAdminLoginModal();
+        return false;
+      }
+      return true;
+    }
+
+    // =========================================================================
+    // NAVIGATION & SUB-TABS
+    // =========================================================================
+    function switchTab(tabName) {
+      const views = ['dashboard', 'mark', 'reports', 'staff'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${v}`);
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+        btn.classList.add('text-slate-300');
+      });
+
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+      activeBtn.classList.remove('text-slate-300');
+
+      if (tabName !== 'mark') stopCameraStream();
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'mark') populateMarkStaffDropdown();
+      if (tabName === 'reports') renderReportsView();
+      if (tabName === 'staff') {
+        updateAdminAccessUI();
+        populateDesignationDropdowns();
+        renderStaffDirectory();
+        renderDesignationMaster();
+      }
+    }
+
+    function setAdminSubTab(subTab) {
+      currentAdminSubTab = subTab;
+      ['STAFF', 'DESIGNATIONS', 'SETTINGS'].forEach(tab => {
+        const btn = document.getElementById(`adminSubTab-${tab}`);
+        const panel = document.getElementById(`adminPanel-${tab}`);
+        if (tab === subTab) {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // =========================================================================
+    // FIX 2 & 3: PERSISTENT SHIFT TIMING POLICY & ADMIN PIN UPDATE
+    // =========================================================================
+    function syncPolicyToUI() {
+      document.getElementById('headerCentreName').textContent = centrePolicy.centreName || DEFAULT_POLICY.centreName;
+      document.getElementById('headerCentreCode').textContent = centrePolicy.centreCode || DEFAULT_POLICY.centreCode;
+
+      document.getElementById('cfgCentreName').value = centrePolicy.centreName || DEFAULT_POLICY.centreName;
+      document.getElementById('cfgCentreCode').value = centrePolicy.centreCode || DEFAULT_POLICY.centreCode;
+      document.getElementById('cfgShiftStart').value = centrePolicy.shiftStart || '09:00';
+      document.getElementById('cfgShiftEnd').value = centrePolicy.shiftEnd || '17:30';
+      document.getElementById('cfgGraceMinutes').value = centrePolicy.graceMinutes ?? 30;
+      document.getElementById('cfgFullDayHours').value = centrePolicy.fullDayHours ?? 8;
+      document.getElementById('cfgHalfDayHours').value = centrePolicy.halfDayHours ?? 4;
+      document.getElementById('cfgGoogleClientId').value = centrePolicy.googleClientId || '';
+
+      const cutoffMins = getShiftCutoffMinutes();
+      const cutoffH = Math.floor(cutoffMins / 60) % 24;
+      const cutoffM = cutoffMins % 60;
+      const cutoff24 = `${String(cutoffH).padStart(2, '0')}:${String(cutoffM).padStart(2, '0')}`;
+      const cutoff12 = format24To12Hour(cutoff24);
+      const start12 = format24To12Hour(centrePolicy.shiftStart || '09:00');
+      const end12 = format24To12Hour(centrePolicy.shiftEnd || '17:30');
+
+      document.getElementById('bannerShiftPolicy').textContent =
+        `${start12} - ${end12} (Late after ${cutoff12}, Full Day ${centrePolicy.fullDayHours}h)`;
+      document.getElementById('kpiLateSubtext').textContent = `After ${cutoff12}`;
+    }
+
+    async function handleSavePolicySettings(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const updatedPolicy = {
+        ...centrePolicy,
+        centreName: document.getElementById('cfgCentreName').value.trim() || DEFAULT_POLICY.centreName,
+        centreCode: document.getElementById('cfgCentreCode').value.trim() || DEFAULT_POLICY.centreCode,
+        shiftStart: document.getElementById('cfgShiftStart').value || '09:00',
+        shiftEnd: document.getElementById('cfgShiftEnd').value || '17:30',
+        graceMinutes: Number(document.getElementById('cfgGraceMinutes').value ?? 30),
+        fullDayHours: Number(document.getElementById('cfgFullDayHours').value || 8),
+        halfDayHours: Number(document.getElementById('cfgHalfDayHours').value || 4)
+      };
+
+      centrePolicy = updatedPolicy;
+      saveToLocalCache();
+      syncPolicyToUI();
+
+      // Re-evaluate punctuality on existing attendance logs with the new shift cutoff
+      attendanceRecords = attendanceRecords.map(rec => {
+        const newLateMins = calculateLateMinutes(rec.checkInTime);
+        const durInfo = rec.checkOutTime
+          ? calculateDurationInfo(rec.checkInTime, rec.checkOutTime)
+          : { text: '-', dayCategory: 'Active Shift' };
+        return {
+          ...rec,
+          lateMinutes: newLateMins,
+          status: newLateMins > 0 ? 'LATE' : 'PRESENT',
+          workHours: durInfo.text,
+          dayCategory: durInfo.dayCategory
+        };
+      });
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
+        for (const rec of attendanceRecords) {
+          await updateDoc(getPublicDocRef('attendance', rec.id), {
+            lateMinutes: rec.lateMinutes,
+            status: rec.status,
+            workHours: rec.workHours,
+            dayCategory: rec.dayCategory
+          });
+        }
+      }
+
+      renderDashboard();
+      renderReportsView();
+      showToast('Shift Timing, Late Cutoff & Centre Policy saved permanently!', 'success');
+    }
+
+    async function handleChangeAdminPin(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const currentEntered = document.getElementById('currentAdminPinInput').value.trim();
+      const newPin = document.getElementById('newAdminPinInput').value.trim();
+      const activePin = String(centrePolicy.adminPin || '1234');
+
+      if (currentEntered !== activePin) {
+        showToast('Current Admin PIN is incorrect!', 'error');
+        return;
+      }
+      if (newPin.length < 4) {
+        showToast('New Admin PIN must be 4 to 8 characters.', 'error');
+        return;
+      }
+
+      centrePolicy = { ...centrePolicy, adminPin: newPin };
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
+      }
+
+      document.getElementById('currentAdminPinInput').value = '';
+      document.getElementById('newAdminPinInput').value = '';
+      showToast(`Admin Security PIN updated permanently! Use "${newPin}" on next unlock.`, 'success');
+    }
+
+    // =========================================================================
+    // EXECUTIVE KAUSHAL DASHBOARD RENDERING
+    // =========================================================================
+    function renderDashboard() {
+      const todayStr = getLocalDateString();
+      const todayRecords = attendanceRecords.filter(r => r.date === todayStr);
+
+      const totalStaff = staffList.length;
+      const onTimeCount = todayRecords.filter(r => r.status === 'PRESENT').length;
+      const lateCount = todayRecords.filter(r => r.status === 'LATE').length;
+      const totalPresentToday = onTimeCount + lateCount;
+      const checkedOutCount = todayRecords.filter(r => Boolean(r.checkOutTime)).length;
+      const attendedStaffIds = new Set(todayRecords.map(r => r.staffId));
+      const absentOrPending = Math.max(0, totalStaff - attendedStaffIds.size);
+      const rate = totalStaff > 0 ? Math.round((totalPresentToday / totalStaff) * 100) : 0;
+
+      document.getElementById('kpiTotalStaff').textContent = totalStaff;
+      document.getElementById('kpiPresentToday').textContent = totalPresentToday;
+      document.getElementById('kpiOnTimeSubtext').textContent = `${onTimeCount} On-Time • ${checkedOutCount} Checked-Out`;
+      document.getElementById('kpiLateToday').textContent = lateCount;
+      document.getElementById('kpiAbsentToday').textContent = absentOrPending;
+      document.getElementById('kpiAttendanceRate').textContent = `${rate}%`;
+      document.getElementById('kpiAttendanceBar').style.width = `${rate}%`;
+
+      renderWeeklyTrendChart();
+      renderRoleBreakdown(todayRecords);
+      renderDashboardTable();
+    }
+
+    function renderWeeklyTrendChart() {
+      const container = document.getElementById('weeklyTrendChart');
+      container.innerHTML = '';
+      const today = new Date();
+      const maxCap = Math.max(1, staffList.length);
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const dateStr = getLocalDateString(d);
+        const dayLabel = d.toLocaleDateString('en-IN', { weekday: 'short' });
+        const dayRecs = attendanceRecords.filter(r => r.date === dateStr);
+        const onTimeCnt = dayRecs.filter(r => r.status === 'PRESENT').length;
+        const lateCnt = dayRecs.filter(r => r.status === 'LATE').length;
+        const totalCnt = onTimeCnt + lateCnt;
+
+        const onTimePct = Math.round((onTimeCnt / maxCap) * 100);
+        const latePct = Math.round((lateCnt / maxCap) * 100);
+
+        const col = document.createElement('div');
+        col.className = 'flex flex-col items-center justify-end h-full gap-1.5 group';
+        col.innerHTML = `
+          <span class="text-[11px] font-extrabold text-slate-700">${totalCnt}/${staffList.length}</span>
+          <div class="w-full max-w-[38px] bg-slate-100 rounded-t-xl flex-1 flex flex-col justify-end overflow-hidden p-0.5">
+            <div style="height: ${latePct}%" class="w-full bg-amber-400 rounded-t-sm transition-all duration-500"></div>
+            <div style="height: ${onTimePct}%" class="w-full bg-emerald-500 rounded-b-sm transition-all duration-500"></div>
+          </div>
+          <span class="text-[11px] font-bold ${i === 0 ? 'text-indigo-700' : 'text-slate-500'}">${dayLabel}</span>
+        `;
+        container.appendChild(col);
+      }
+    }
+
+    function renderRoleBreakdown(todayRecords) {
+      const container = document.getElementById('roleBreakdownList');
+      container.innerHTML = '';
+
+      const categories = [
+        'Management & Leadership',
+        'Training & Academics',
+        'MIS, Mobilisation & Placement',
+        'Hostel & Security',
+        'Kitchen & Housekeeping',
+        'Admin & Accounts'
+      ];
+
+      categories.forEach(cat => {
+        const catTitles = designationsList.filter(d => d.category === cat).map(d => d.title);
+        const deptStaff = staffList.filter(s => catTitles.includes(s.role));
+        if (deptStaff.length === 0) return;
+
+        const presentIds = new Set(todayRecords.map(r => r.staffId));
+        const presentInDept = deptStaff.filter(s => presentIds.has(s.id)).length;
+        const pct = Math.round((presentInDept / deptStaff.length) * 100);
+
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-700">${cat}</span>
+            <span class="font-extrabold text-slate-900">${presentInDept}/${deptStaff.length} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-600 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function renderDashboardTable() {
+      const todayStr = getLocalDateString();
+      const query = (document.getElementById('dashboardSearchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('dashboardStatusFilter')?.value || 'ALL';
+      const tbody = document.getElementById('dashboardAttendanceTableBody');
+      tbody.innerHTML = '';
+
+      const todayRecords = attendanceRecords.filter(r => r.date === todayStr);
+
+      const rows = staffList
+        .filter(st =>
+          st.name.toLowerCase().includes(query) ||
+          st.id.toLowerCase().includes(query) ||
+          st.role.toLowerCase().includes(query)
+        )
+        .map(st => {
+          const rec = todayRecords.find(r => r.staffId === st.id);
+          return { staff: st, record: rec || null };
+        })
+        .filter(({ record }) => {
+          if (statusFilter === 'ALL') return true;
+          if (statusFilter === 'PENDING') return !record;
+          return record && record.status === statusFilter;
+        });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No matching staff records found for today.</td></tr>`;
+        return;
+      }
+
+      rows.forEach(({ staff, record }) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/90 transition';
+
+        let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">⏳ Pending</span>`;
+        let selfieCell = `<div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-xs">—</div>`;
+        let actionBtn = `<button onclick="prepareQuickPunch('${staff.id}', 'CHECK_IN')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition shadow-sm">Check-In</button>`;
+        let durationCell = `<span class="text-xs text-slate-400">-</span>`;
+
+        if (record) {
+          const thumbSrc = record.checkOutSelfie || record.checkInSelfie;
+          selfieCell = `
+            <button onclick="openSelfieModal('${record.id}')" title="Inspect Geo-Timestamped Selfie" class="group relative w-12 h-11 rounded-xl overflow-hidden border border-slate-300 shadow-sm focus:outline-none">
+              <img src="${thumbSrc}" alt="${staff.name}" class="w-full h-full object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-amber-300 font-mono text-center leading-tight py-0.5">PROOF</span>
+            </button>
+          `;
+
+          if (record.status === 'LATE') {
+            const lateMins = record.lateMinutes || calculateLateMinutes(record.checkInTime);
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⏰ Late (+${lateMins}m)</span>`;
+          } else {
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ On-Time</span>`;
+          }
+
+          if (record.checkOutTime) {
+            const durInfo = calculateDurationInfo(record.checkInTime, record.checkOutTime);
+            durationCell = `
+              <div class="font-bold text-slate-800 text-xs">${durInfo.text}</div>
+              <div class="text-[10px] font-semibold ${durInfo.dayCategory === 'Full Day' ? 'text-emerald-600' : 'text-amber-600'}">${durInfo.dayCategory}</div>
+            `;
+            actionBtn = `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">Completed</span>`;
+          } else {
+            durationCell = `<span class="text-[11px] font-semibold text-indigo-600">In Progress...</span>`;
+            actionBtn = `<button onclick="prepareQuickPunch('${staff.id}', 'CHECK_OUT')" class="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg transition shadow-sm">Check-Out</button>`;
+          }
+        }
+
+        tr.innerHTML = `
+          <td class="py-3 px-4">${selfieCell}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${staff.name}</div>
+            <div class="text-[11px] text-slate-500"><span class="font-mono text-indigo-600 font-semibold">${staff.id}</span> &bull; ${staff.role}</div>
+          </td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-700">${record ? record.checkInTime : '-'}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-700">${record && record.checkOutTime ? record.checkOutTime : '-'}</td>
+          <td class="py-3 px-4">${durationCell}</td>
+          <td class="py-3 px-4">${statusBadge}</td>
+          <td class="py-3 px-4 text-right">${actionBtn}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function prepareQuickPunch(staffId, punchType) {
+      switchTab('mark');
+      document.getElementById('markStaffSelect').value = staffId;
+      onMarkStaffChange();
+      setPunchType(punchType);
+      startCameraStream();
+    }
+
+    // =========================================================================
+    // MARK SELFIE ATTENDANCE, GPS, CLOUD & GOOGLE DRIVE UPLOAD
+    // =========================================================================
+    function populateMarkStaffDropdown() {
+      const select = document.getElementById('markStaffSelect');
+      const prevVal = select.value;
+      select.innerHTML = '';
+
+      if (staffList.length === 0) {
+        select.innerHTML = `<option value="">No staff registered — Admin must add staff</option>`;
+        document.getElementById('selectedStaffMeta').classList.add('hidden');
+        return;
+      }
+
+      staffList.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.id;
+        opt.textContent = `${st.name} (${st.id}) — ${st.role}`;
+        select.appendChild(opt);
+      });
+
+      if (prevVal && staffList.some(s => s.id === prevVal)) {
+        select.value = prevVal;
+      }
+      onMarkStaffChange();
+    }
+
+    function onMarkStaffChange() {
+      const staffId = document.getElementById('markStaffSelect').value;
+      const metaBox = document.getElementById('selectedStaffMeta');
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) {
+        metaBox.classList.add('hidden');
+        return;
+      }
+
+      const todayStr = getLocalDateString();
+      const existingToday = attendanceRecords.find(r => r.date === todayStr && r.staffId === staff.id);
+      let todayStatusText = 'Not yet punched in today';
+      if (existingToday) {
+        todayStatusText = existingToday.checkOutTime
+          ? `Checked-In at ${existingToday.checkInTime} • Checked-Out at ${existingToday.checkOutTime} (${existingToday.workHours})`
+          : `Checked-In at ${existingToday.checkInTime} (Check-Out pending)`;
+      }
+
+      metaBox.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span><strong>Shift:</strong> ${staff.shift}</span>
+          <span><strong>Mobile:</strong> +91 ${staff.mobile}</span>
+        </div>
+        <div class="text-indigo-800 font-bold">Status Today: ${todayStatusText}</div>
+      `;
+      metaBox.classList.remove('hidden');
+
+      if (rawCapturedImageElement) {
+        renderTimestampedSelfie(rawCapturedImageElement);
+      }
+    }
+
+    function setPunchType(type) {
+      selectedPunchType = type;
+      const btnIn = document.getElementById('btnPunchIn');
+      const btnOut = document.getElementById('btnPunchOut');
+
+      if (type === 'CHECK_IN') {
+        btnIn.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
+        btnOut.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
+      } else {
+        btnOut.className = 'py-2.5 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
+        btnIn.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
+      }
+
+      if (rawCapturedImageElement) {
+        renderTimestampedSelfie(rawCapturedImageElement);
+      }
+    }
+
+    function detectLiveGPSLocation() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported by your browser.', 'error');
+        return;
+      }
+      showToast('Fetching live GPS coordinates...', 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          document.getElementById('markLocationInput').value = `${centrePolicy.centreCode} (Lat: ${lat}, Lng: ${lng})`;
+          if (rawCapturedImageElement) renderTimestampedSelfie(rawCapturedImageElement);
+          showToast('GPS coordinates locked onto attendance!', 'success');
+        },
+        () => {
+          showToast('Location permission denied. Using Centre Geo-Tag.', 'info');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const video = document.getElementById('cameraVideo');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const captureBtn = document.getElementById('captureSelfieBtn');
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera API unavailable. Please use "Upload Selfie".', 'info');
+          return;
+        }
+        activeMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = activeMediaStream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        captureBtn.classList.remove('hidden');
+        showToast('Live camera ready. Click "Capture Selfie Now".', 'info');
+      } catch (err) {
+        showToast('Webcam unavailable or blocked. Use "Upload Selfie" button.', 'error');
+      }
+    }
+
+    function stopCameraStream() {
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach(track => track.stop());
+        activeMediaStream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const captureBtn = document.getElementById('captureSelfieBtn');
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (captureBtn) captureBtn.classList.add('hidden');
+    }
+
+    function capturePhotoFromVideo() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || !activeMediaStream) return;
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = video.videoWidth || 640;
+      tempCanvas.height = video.videoHeight || 480;
+      const tCtx = tempCanvas.getContext('2d');
+      tCtx.translate(tempCanvas.width, 0);
+      tCtx.scale(-1, 1);
+      tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+      const img = new Image();
+      img.onload = () => {
+        rawCapturedImageElement = img;
+        renderTimestampedSelfie(img);
+        stopCameraStream();
+        showToast('Selfie captured & stamped with live timestamp!', 'success');
+      };
+      img.src = tempCanvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    function handleSelfieFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (JPG, PNG).', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          rawCapturedImageElement = img;
+          renderTimestampedSelfie(img);
+          stopCameraStream();
+          showToast('Selfie uploaded & watermarked with timestamp!', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderTimestampedSelfie(sourceImg) {
+      const canvas = document.getElementById('stampCanvas');
+      const targetWidth = 480;
+      const aspectRatio = sourceImg.naturalHeight && sourceImg.naturalWidth
+        ? sourceImg.naturalHeight / sourceImg.naturalWidth
+        : 0.75;
+      const targetHeight = Math.round(targetWidth * aspectRatio);
+
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+
+      ctx.drawImage(sourceImg, 0, 0, targetWidth, targetHeight);
+
+      const now = new Date();
+      const dateStr = getLocalDateString(now);
+      const timeStr = formatTime12Hour(now);
+      const staffId = document.getElementById('markStaffSelect').value;
+      const staff = staffList.find(s => s.id === staffId) || { name: 'Staff Member', id: 'N/A', role: 'Skill Staff' };
+      const locText = document.getElementById('markLocationInput').value.trim() || centrePolicy.centreCode;
+      const punchLabel = selectedPunchType === 'CHECK_IN' ? 'CHECK-IN' : 'CHECK-OUT';
+
+      ctx.fillStyle = selectedPunchType === 'CHECK_IN' ? 'rgba(5, 150, 105, 0.92)' : 'rgba(225, 29, 72, 0.92)';
+      ctx.fillRect(12, 12, 165, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`KAUSHAL ${punchLabel}`, 20, 29);
+
+      const bannerHeight = 72;
+      const bannerY = targetHeight - bannerHeight;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+      ctx.fillRect(0, bannerY, targetWidth, bannerHeight);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${staff.name} (${staff.id}) — ${staff.role}`, 12, bannerY + 20);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`TIMESTAMP: ${dateStr} | ${timeStr}`, 12, bannerY + 40);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px monospace';
+      ctx.fillText(`GEO: ${locText}`, 12, bannerY + 58);
+
+      finalWatermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+      const previewImg = document.getElementById('stampedSelfieImg');
+      const emptyText = document.getElementById('stampedEmptyText');
+      const badge = document.getElementById('stampStatusBadge');
+
+      previewImg.src = finalWatermarkedDataUrl;
+      previewImg.classList.remove('hidden');
+      emptyText.classList.add('hidden');
+      badge.textContent = `Stamped (${timeStr})`;
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+    }
+
+    async function submitAttendanceRecord() {
+      const staffId = document.getElementById('markStaffSelect').value;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) {
+        showToast('Please select a registered staff member.', 'error');
+        return;
+      }
+
+      if (!finalWatermarkedDataUrl) {
+        showToast('Please capture or upload a selfie before saving!', 'error');
+        return;
+      }
+
+      renderTimestampedSelfie(rawCapturedImageElement);
+
+      const now = new Date();
+      const todayStr = getLocalDateString(now);
+      const currentTimeStr = formatTime12Hour(now);
+      const locationVal = document.getElementById('markLocationInput').value.trim() || centrePolicy.centreCode;
+      const remarkVal = document.getElementById('markRemarkInput').value.trim() || 'Verified via Geo-Selfie';
+
+      const docId = `ATT-${todayStr}-${staff.id}`;
+      const existingToday = attendanceRecords.find(r => r.id === docId);
+
+      const btn = document.getElementById('submitAttendanceBtn');
+      btn.disabled = true;
+
+      try {
+        if (selectedPunchType === 'CHECK_IN') {
+          if (existingToday) {
+            showToast(`${staff.name} already Checked-In today at ${existingToday.checkInTime}. Select Check-Out!`, 'error');
+            btn.disabled = false;
+            return;
+          }
+
+          const lateMins = calculateLateMinutes(currentTimeStr);
+          const isLate = lateMins > 0;
+
+          const newRecord = {
+            id: docId,
+            staffId: staff.id,
+            staffName: staff.name,
+            role: staff.role,
+            date: todayStr,
+            checkInTime: currentTimeStr,
+            checkOutTime: null,
+            workHours: '-',
+            dayCategory: 'Active Shift',
+            lateMinutes: lateMins,
+            status: isLate ? 'LATE' : 'PRESENT',
+            location: locationVal,
+            remark: remarkVal,
+            checkInSelfie: finalWatermarkedDataUrl,
+            checkOutSelfie: null,
+            timestampMs: Date.now()
+          };
+
+          attendanceRecords = [newRecord, ...attendanceRecords];
+          saveToLocalCache();
+
+          if (isCloudConnected && currentUser && db) {
+            await setDoc(getPublicDocRef('attendance', docId), newRecord);
+          }
+
+          if (googleDriveAccessToken) {
+            await uploadSelfieDataUrlToDrive(finalWatermarkedDataUrl, `${todayStr}_${staff.id}_${staff.name.replace(/\s+/g, '_')}_IN.jpg`);
+          }
+
+          showToast(
+            isLate
+              ? `Check-In saved! Marked Late (+${lateMins} mins) at ${currentTimeStr}.`
+              : `On-Time Check-In saved for ${staff.name} at ${currentTimeStr}!`,
+            'success'
+          );
+        } else {
+          if (!existingToday) {
+            showToast(`No Check-In found for ${staff.name} today. Please Check-In first.`, 'error');
+            btn.disabled = false;
+            return;
+          }
+
+          const durInfo = calculateDurationInfo(existingToday.checkInTime, currentTimeStr);
+          const updatedRemark = remarkVal && remarkVal !== 'Verified via Geo-Selfie'
+            ? `${existingToday.remark} | Out: ${remarkVal}`
+            : existingToday.remark;
+
+          const updates = {
+            checkOutTime: currentTimeStr,
+            checkOutSelfie: finalWatermarkedDataUrl,
+            workHours: durInfo.text,
+            dayCategory: durInfo.dayCategory,
+            remark: updatedRemark
+          };
+
+          attendanceRecords = attendanceRecords.map(r => r.id === docId ? { ...r, ...updates } : r);
+          saveToLocalCache();
+
+          if (isCloudConnected && currentUser && db) {
+            await updateDoc(getPublicDocRef('attendance', docId), updates);
+          }
+
+          if (googleDriveAccessToken) {
+            await uploadSelfieDataUrlToDrive(finalWatermarkedDataUrl, `${todayStr}_${staff.id}_${staff.name.replace(/\s+/g, '_')}_OUT.jpg`);
+          }
+
+          showToast(`Check-Out saved for ${staff.name} (${durInfo.text} — ${durInfo.dayCategory})!`, 'success');
+        }
+
+        renderDashboard();
+        renderReportsView();
+
+        rawCapturedImageElement = null;
+        finalWatermarkedDataUrl = null;
+        document.getElementById('stampedSelfieImg').classList.add('hidden');
+        document.getElementById('stampedEmptyText').classList.remove('hidden');
+        document.getElementById('stampStatusBadge').textContent = 'Awaiting Selfie';
+        document.getElementById('stampStatusBadge').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        document.getElementById('markRemarkInput').value = '';
+        document.getElementById('selfieFileInput').value = '';
+      } catch (err) {
+        showToast('Save error: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // DAILY, WEEKLY & MONTHLY REPORTS + EXCEL (.XLSX) EXPORT
+    // =========================================================================
+    function initReportDatePickers() {
+      const today = new Date();
+      document.getElementById('reportDailyDate').value = getLocalDateString(today);
+      document.getElementById('reportWeeklyEndDate').value = getLocalDateString(today);
+      document.getElementById('reportMonthlyPicker').value = getLocalMonthString(today);
+    }
+
+    function populateReportStaffFilter() {
+      const sel = document.getElementById('reportStaffFilter');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">All Staff Members</option>`;
+      staffList.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.id;
+        opt.textContent = `${st.name} (${st.id}) — ${st.role}`;
+        sel.appendChild(opt);
+      });
+      if (prev && [...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function setReportMode(mode) {
+      currentReportMode = mode;
+      ['DAILY', 'WEEKLY', 'MONTHLY'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (m === mode) {
+          btn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition';
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+
+      document.getElementById('filterDailyContainer').classList.toggle('hidden', mode !== 'DAILY');
+      document.getElementById('filterWeeklyContainer').classList.toggle('hidden', mode !== 'WEEKLY');
+      document.getElementById('filterMonthlyContainer').classList.toggle('hidden', mode !== 'MONTHLY');
+
+      renderReportsView();
+    }
+
+    function getReportDateRange() {
+      if (currentReportMode === 'DAILY') {
+        const dStr = document.getElementById('reportDailyDate').value || getLocalDateString();
+        return { startDate: dStr, endDate: dStr, label: `Daily Report (${dStr})` };
+      }
+      if (currentReportMode === 'WEEKLY') {
+        const endStr = document.getElementById('reportWeeklyEndDate').value || getLocalDateString();
+        const endObj = new Date(`${endStr}T00:00:00`);
+        const startObj = new Date(endObj);
+        startObj.setDate(endObj.getDate() - 6);
+        const startStr = getLocalDateString(startObj);
+        return { startDate: startStr, endDate: endStr, label: `Weekly Report (${startStr} to ${endStr})` };
+      }
+      const monthVal = document.getElementById('reportMonthlyPicker').value || getLocalMonthString();
+      const [y, m] = monthVal.split('-').map(Number);
+      const startStr = `${monthVal}-01`;
+      const lastDay = new Date(y, m, 0).getDate();
+      const endStr = `${monthVal}-${String(lastDay).padStart(2, '0')}`;
+      return { startDate: startStr, endDate: endStr, label: `Monthly Report (${monthVal})` };
+    }
+
+    function getFilteredAttendanceRecords() {
+      const { startDate, endDate } = getReportDateRange();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+
+      return attendanceRecords.filter(r => {
+        const inRange = r.date >= startDate && r.date <= endDate;
+        const matchesStaff = staffFilter === 'ALL' || r.staffId === staffFilter;
+        const desigObj = designationsList.find(d => d.title === r.role);
+        const category = desigObj ? desigObj.category : 'Other';
+        const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+        return inRange && matchesStaff && matchesDept;
+      });
+    }
+
+    function renderReportsView() {
+      const { startDate, endDate, label } = getReportDateRange();
+      const filtered = getFilteredAttendanceRecords();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+
+      document.getElementById('reportTableTitle').textContent = label;
+      document.getElementById('reportTableSubtitle').textContent = `Period: ${startDate} → ${endDate}`;
+
+      const presentCount = filtered.filter(r => r.status === 'PRESENT').length;
+      const lateCount = filtered.filter(r => r.status === 'LATE').length;
+      const completedOuts = filtered.filter(r => Boolean(r.checkOutTime)).length;
+      const totalLateMins = filtered.reduce((acc, r) => acc + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+
+      document.getElementById('reportSummaryCards').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Total Punches</div>
+          <div class="text-2xl font-black text-slate-900 mt-1">${filtered.length}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-emerald-600">On-Time Present</div>
+          <div class="text-2xl font-black text-emerald-600 mt-1">${presentCount}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-amber-600">Late Arrivals</div>
+          <div class="text-2xl font-black text-amber-600 mt-1">${lateCount}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-rose-600">Total Late Mins</div>
+          <div class="text-2xl font-black text-rose-600 mt-1">${totalLateMins}m</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-indigo-600">Completed Shifts</div>
+          <div class="text-2xl font-black text-indigo-600 mt-1">${completedOuts}</div>
+        </div>
+      `;
+
+      const theadRow = document.getElementById('reportTableHeadRow');
+      const tbody = document.getElementById('reportTableBody');
+      tbody.innerHTML = '';
+
+      if (currentReportMode === 'DAILY') {
+        theadRow.innerHTML = `
+          <th class="py-3 px-4 font-bold">Selfie</th>
+          <th class="py-3 px-4 font-bold">Date</th>
+          <th class="py-3 px-4 font-bold">Staff ID &amp; Name</th>
+          <th class="py-3 px-4 font-bold">Designation</th>
+          <th class="py-3 px-4 font-bold">Check-In</th>
+          <th class="py-3 px-4 font-bold">Check-Out</th>
+          <th class="py-3 px-4 font-bold">Working Time</th>
+          <th class="py-3 px-4 font-bold">Punctuality</th>
+        `;
+
+        document.getElementById('reportRowCountBadge').textContent = `${filtered.length} records`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">No attendance records found for ${startDate}.</td></tr>`;
+          return;
+        }
+
+        filtered.forEach(rec => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 transition';
+          const lateMins = rec.lateMinutes ?? calculateLateMinutes(rec.checkInTime);
+          const statusBadge = rec.status === 'LATE'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Late (+${lateMins}m)</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">On-Time</span>`;
+
+          const durInfo = rec.checkOutTime
+            ? calculateDurationInfo(rec.checkInTime, rec.checkOutTime)
+            : { text: '-', dayCategory: 'Pending Out' };
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-4">
+              <button onclick="openSelfieModal('${rec.id}')" class="w-11 h-10 rounded-lg overflow-hidden border border-slate-300">
+                <img src="${rec.checkOutSelfie || rec.checkInSelfie}" alt="${rec.staffName}" class="w-full h-full object-cover" />
+              </button>
+            </td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${rec.date}</td>
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">${rec.staffName}</div>
+              <div class="text-[11px] font-mono text-indigo-600">${rec.staffId}</div>
+            </td>
+            <td class="py-2.5 px-4 text-xs text-slate-700 font-medium">${rec.role}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${rec.checkInTime}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${rec.checkOutTime || '-'}</td>
+            <td class="py-2.5 px-4">
+              <div class="text-xs font-bold text-slate-800">${durInfo.text}</div>
+              <div class="text-[10px] text-slate-500">${durInfo.dayCategory}</div>
+            </td>
+            <td class="py-2.5 px-4">${statusBadge}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } else {
+        theadRow.innerHTML = `
+          <th class="py-3 px-4 font-bold">Staff ID</th>
+          <th class="py-3 px-4 font-bold">Staff Name</th>
+          <th class="py-3 px-4 font-bold">Designation</th>
+          <th class="py-3 px-4 font-bold text-center">On-Time Days</th>
+          <th class="py-3 px-4 font-bold text-center">Late Days (Mins)</th>
+          <th class="py-3 px-4 font-bold text-center">Total Working Hrs</th>
+          <th class="py-3 px-4 font-bold text-right">Attendance %</th>
+        `;
+
+        const targetStaff = staffList.filter(s => {
+          const matchesStaff = staffFilter === 'ALL' || s.id === staffFilter;
+          const desigObj = designationsList.find(d => d.title === s.role);
+          const category = desigObj ? desigObj.category : 'Other';
+          const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+          return matchesStaff && matchesDept;
+        });
+
+        const startObj = new Date(`${startDate}T00:00:00`);
+        const endObj = new Date(`${endDate}T00:00:00`);
+        const totalDaysInWindow = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)) + 1);
+
+        document.getElementById('reportRowCountBadge').textContent = `${targetStaff.length} staff (${totalDaysInWindow} days window)`;
+
+        if (targetStaff.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No staff records available.</td></tr>`;
+          return;
+        }
+
+        targetStaff.forEach(st => {
+          const stRecs = filtered.filter(r => r.staffId === st.id);
+          const pDays = stRecs.filter(r => r.status === 'PRESENT').length;
+          const lDays = stRecs.filter(r => r.status === 'LATE').length;
+          const stLateMins = stRecs.reduce((sum, r) => sum + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+          const stWorkMins = stRecs.reduce((sum, r) => sum + calculateDurationInfo(r.checkInTime, r.checkOutTime).totalMinutes, 0);
+          const totalWorkFormatted = `${Math.floor(stWorkMins / 60)}h ${stWorkMins % 60}m`;
+
+          const totalAtt = pDays + lDays;
+          const pct = Math.min(100, Math.round((totalAtt / totalDaysInWindow) * 100));
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 transition';
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-600">${st.id}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 text-xs sm:text-sm">${st.name}</td>
+            <td class="py-3 px-4 text-xs text-slate-700 font-medium">${st.role}</td>
+            <td class="py-3 px-4 text-center font-bold text-emerald-700 text-xs">${pDays}</td>
+            <td class="py-3 px-4 text-center font-bold text-amber-700 text-xs">${lDays} <span class="text-[10px] font-normal text-slate-500">(${stLateMins}m)</span></td>
+            <td class="py-3 px-4 text-center font-mono font-bold text-slate-800 text-xs">${totalWorkFormatted}</td>
+            <td class="py-3 px-4 text-right">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pct >= 75 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${pct}%</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function buildAttendanceWorkbook() {
+      const { startDate, endDate } = getReportDateRange();
+      const filtered = getFilteredAttendanceRecords();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+      const wb = XLSX.utils.book_new();
+
+      if (currentReportMode === 'DAILY') {
+        const sheetRows = filtered.map((r, idx) => {
+          const lateMins = r.lateMinutes ?? calculateLateMinutes(r.checkInTime);
+          const durInfo = r.checkOutTime
+            ? calculateDurationInfo(r.checkInTime, r.checkOutTime)
+            : { text: 'Pending', dayCategory: 'Active Shift' };
+          return {
+            'S.No.': idx + 1,
+            'Date': r.date,
+            'Staff ID': r.staffId,
+            'Staff Name': r.staffName,
+            'Designation': r.role,
+            'Check-In Time': r.checkInTime,
+            'Check-Out Time': r.checkOutTime || 'Pending',
+            'Working Duration': durInfo.text,
+            'Shift Classification': durInfo.dayCategory,
+            'Punctuality Status': r.status,
+            'Late By (Minutes)': lateMins,
+            'Geo Location': r.location,
+            'Remarks': r.remark || '',
+            'Selfie Proof': r.checkInSelfie ? 'VERIFIED' : 'NO'
+          };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(sheetRows.length ? sheetRows : [{ Info: `No attendance logs for ${startDate}` }]);
+        XLSX.utils.book_append_sheet(wb, ws, 'Daily Attendance');
+      } else {
+        const targetStaff = staffList.filter(s => {
+          const matchesStaff = staffFilter === 'ALL' || s.id === staffFilter;
+          const desigObj = designationsList.find(d => d.title === s.role);
+          const category = desigObj ? desigObj.category : 'Other';
+          const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+          return matchesStaff && matchesDept;
+        });
+
+        const startObj = new Date(`${startDate}T00:00:00`);
+        const endObj = new Date(`${endDate}T00:00:00`);
+        const totalDaysInWindow = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)) + 1);
+
+        const summaryRows = targetStaff.map((st, idx) => {
+          const stRecs = filtered.filter(r => r.staffId === st.id);
+          const pDays = stRecs.filter(r => r.status === 'PRESENT').length;
+          const lDays = stRecs.filter(r => r.status === 'LATE').length;
+          const stLateMins = stRecs.reduce((sum, r) => sum + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+          const stWorkMins = stRecs.reduce((sum, r) => sum + calculateDurationInfo(r.checkInTime, r.checkOutTime).totalMinutes, 0);
+          const totalAtt = pDays + lDays;
+          const pct = Math.min(100, Math.round((totalAtt / totalDaysInWindow) * 100));
+
+          return {
+            'S.No.': idx + 1,
+            'Report Period': `${startDate} to ${endDate}`,
+            'Staff ID': st.id,
+            'Staff Name': st.name,
+            'Designation': st.role,
+            'Assigned Shift': st.shift,
+            'Window Days': totalDaysInWindow,
+            'On-Time Days': pDays,
+            'Late Days': lDays,
+            'Total Late Minutes': stLateMins,
+            'Total Working Hours': `${Math.floor(stWorkMins / 60)}h ${stWorkMins % 60}m`,
+            'Total Attended Days': totalAtt,
+            'Attendance %': `${pct}%`
+          };
+        });
+
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        XLSX.utils.book_append_sheet(wb, wsSummary, `${currentReportMode} Summary`);
+
+        const detailRows = filtered.map((r, idx) => ({
+          'S.No.': idx + 1,
+          'Date': r.date,
+          'Staff ID': r.staffId,
+          'Staff Name': r.staffName,
+          'Designation': r.role,
+          'Check-In Time': r.checkInTime,
+          'Check-Out Time': r.checkOutTime || 'Pending',
+          'Working Hours': r.workHours,
+          'Late Minutes': r.lateMinutes ?? calculateLateMinutes(r.checkInTime),
+          'Status': r.status,
+          'Location': r.location
+        }));
+        const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Detailed Punch Logs');
+      }
+
+      return wb;
+    }
+
+    function exportReportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      const { startDate, endDate, label } = getReportDateRange();
+      const wb = buildAttendanceWorkbook();
+      const safeFileName = `Kaushal_Attendance_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
+      XLSX.writeFile(wb, safeFileName);
+      showToast(`Exported ${safeFileName} (${label})!`, 'success');
+    }
+
+    // =========================================================================
+    // ADMIN-PROTECTED STAFF MANAGEMENT (ADD, EDIT DESIGNATION, DELETE)
+    // =========================================================================
+    function suggestNextStaffId() {
+      let maxNum = 100;
+      staffList.forEach(s => {
+        const match = s.id.match(/(\d+)$/);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      const input = document.getElementById('newStaffId');
+      if (input) input.value = `KRS-${maxNum + 1}`;
+    }
+
+    function onNewStaffDesignationChange() {
+      const selectedTitle = document.getElementById('newStaffRole').value;
+      const desigObj = designationsList.find(d => d.title === selectedTitle);
+      if (desigObj && desigObj.defaultShift) {
+        document.getElementById('newStaffShift').value = desigObj.defaultShift;
+      }
+    }
+
+    async function handleAddStaff(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const idVal = document.getElementById('newStaffId').value.trim().toUpperCase();
+      const nameVal = document.getElementById('newStaffName').value.trim();
+      const roleVal = document.getElementById('newStaffRole').value;
+      const mobileVal = document.getElementById('newStaffMobile').value.trim();
+      const shiftVal = document.getElementById('newStaffShift').value;
+
+      if (!idVal || !nameVal || !roleVal) return;
+
+      if (staffList.some(s => s.id.toUpperCase() === idVal)) {
+        showToast(`Staff ID "${idVal}" already exists! Use a unique ID.`, 'error');
+        return;
+      }
+
+      const newStaff = {
+        id: idVal,
+        name: nameVal,
+        role: roleVal,
+        mobile: mobileVal,
+        shift: shiftVal,
+        addedByAdmin: true
+      };
+
+      staffList = [...staffList, newStaff].sort((a, b) => a.id.localeCompare(b.id));
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('staff', idVal), newStaff);
+      }
+
+      document.getElementById('addStaffForm').reset();
+      refreshAllUI();
+      showToast(`${nameVal} (${idVal}) added by Admin and locked from unauthorized deletion!`, 'success');
+    }
+
+    function openEditStaffModal(staffId) {
+      if (!requireAdminPermission()) return;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) return;
+
+      populateDesignationDropdowns();
+      document.getElementById('editStaffIdHidden').value = staff.id;
+      document.getElementById('editStaffSubtitle').textContent = `Staff ID: ${staff.id} (Admin Protected)`;
+      document.getElementById('editStaffName').value = staff.name;
+      document.getElementById('editStaffRole').value = staff.role;
+      document.getElementById('editStaffMobile').value = staff.mobile;
+      document.getElementById('editStaffShift').value = staff.shift;
+
+      document.getElementById('editStaffModal').classList.remove('hidden');
+    }
+
+    function closeEditStaffModal() {
+      document.getElementById('editStaffModal').classList.add('hidden');
+    }
+
+    async function handleSaveEditedStaff(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const staffId = document.getElementById('editStaffIdHidden').value;
+      const newName = document.getElementById('editStaffName').value.trim();
+      const newRole = document.getElementById('editStaffRole').value;
+      const newMobile = document.getElementById('editStaffMobile').value.trim();
+      const newShift = document.getElementById('editStaffShift').value;
+
+      staffList = staffList.map(s =>
+        s.id === staffId ? { ...s, name: newName, role: newRole, mobile: newMobile, shift: newShift } : s
+      );
+      attendanceRecords = attendanceRecords.map(r =>
+        r.staffId === staffId ? { ...r, staffName: newName, role: newRole } : r
+      );
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await updateDoc(getPublicDocRef('staff', staffId), {
+          name: newName,
+          role: newRole,
+          mobile: newMobile,
+          shift: newShift
+        });
+
+        const matchingLogs = attendanceRecords.filter(r => r.staffId === staffId);
+        for (const log of matchingLogs) {
+          await updateDoc(getPublicDocRef('attendance', log.id), {
+            staffName: newName,
+            role: newRole
+          });
+        }
+      }
+
+      closeEditStaffModal();
+      refreshAllUI();
+      showToast(`Updated ${newName} (${newRole}) across portal!`, 'success');
+    }
+
+    function confirmRemoveStaff(staffId) {
+      if (!requireAdminPermission()) return;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) return;
+
+      openConfirmDialog(
+        'Remove Staff Member (Admin Only)',
+        `Are you sure you want to permanently remove ${staff.name} (${staff.id}) from the active centre roster?`,
+        async () => {
+          staffList = staffList.filter(s => s.id !== staffId);
+          saveToLocalCache();
+          if (isCloudConnected && currentUser && db) {
+            await deleteDoc(getPublicDocRef('staff', staffId));
+          }
+          refreshAllUI();
+          showToast(`${staff.name} removed by Centre Admin.`, 'info');
+        }
+      );
+    }
+
+    function renderStaffDirectory() {
+      const tbody = document.getElementById('staffDirectoryTableBody');
+      if (!tbody) return;
+      const searchQuery = (document.getElementById('staffSearchInput')?.value || '').trim().toLowerCase();
+      const deptFilter = document.getElementById('staffDeptFilter')?.value || 'ALL';
+
+      document.getElementById('badgeStaffCount').textContent = staffList.length;
+      suggestNextStaffId();
+
+      const filteredStaff = staffList.filter(st => {
+        const desigObj = designationsList.find(d => d.title === st.role);
+        const category = desigObj ? desigObj.category : 'Other';
+        const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+        const matchesQuery =
+          st.name.toLowerCase().includes(searchQuery) ||
+          st.id.toLowerCase().includes(searchQuery) ||
+          st.role.toLowerCase().includes(searchQuery);
+        return matchesDept && matchesQuery;
+      });
+
+      tbody.innerHTML = '';
+      if (filteredStaff.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No staff found matching filters.</td></tr>`;
+        return;
+      }
+
+      filteredStaff.forEach(st => {
+        const desigObj = designationsList.find(d => d.title === st.role);
+        const category = desigObj ? desigObj.category : 'Training Centre';
+
+        const actionCellHtml = isAdminUnlocked
+          ? `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openEditStaffModal('${st.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition">
+                Edit Role
+              </button>
+              <button onclick="confirmRemoveStaff('${st.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg border border-rose-200 transition">
+                Remove
+              </button>
+            </div>
+          `
+          : `
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200" title="Protected by Centre Admin">
+              🔒 Admin Protected
+            </span>
+          `;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-600">${st.id}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${st.name}</div>
+            <div class="text-[11px] text-slate-500">+91 ${st.mobile}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">${st.role}</span>
+            <div class="text-[10px] text-slate-400 mt-0.5">${category}</div>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600">${st.shift}</td>
+          <td class="py-3 px-4 text-right">${actionCellHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // FIX 1: ADMIN DESIGNATION MASTER (EDIT ALL 18 PRE-LOADED + ADD / DELETE)
+    // =========================================================================
+    function populateDesignationDropdowns() {
+      const targetIds = ['newStaffRole', 'editStaffRole'];
+      const categories = [
+        'Management & Leadership',
+        'Training & Academics',
+        'MIS, Mobilisation & Placement',
+        'Hostel & Security',
+        'Kitchen & Housekeeping',
+        'Admin & Accounts'
+      ];
+
+      targetIds.forEach(selectId => {
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        const currentVal = sel.value;
+        sel.innerHTML = '';
+
+        categories.forEach(cat => {
+          const items = designationsList.filter(d => d.category === cat);
+          if (items.length > 0) {
+            const optGroup = document.createElement('optgroup');
+            optGroup.label = cat;
+            items.forEach(d => {
+              const opt = document.createElement('option');
+              opt.value = d.title;
+              opt.textContent = d.title;
+              optGroup.appendChild(opt);
+            });
+            sel.appendChild(optGroup);
+          }
+        });
+
+        const otherItems = designationsList.filter(d => !categories.includes(d.category));
+        otherItems.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.title;
+          opt.textContent = d.title;
+          sel.appendChild(opt);
+        });
+
+        if (currentVal && designationsList.some(d => d.title === currentVal)) {
+          sel.value = currentVal;
+        }
+      });
+    }
+
+    async function handleAddDesignation(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const titleVal = document.getElementById('newDesigTitle').value.trim();
+      const categoryVal = document.getElementById('newDesigCategory').value;
+      const shiftVal = document.getElementById('newDesigShift').value;
+      const noteVal = document.getElementById('newDesigNote').value.trim() || 'Training Centre Role';
+
+      if (!titleVal) return;
+
+      if (designationsList.some(d => d.title.toLowerCase() === titleVal.toLowerCase())) {
+        showToast(`Designation "${titleVal}" already exists in Master!`, 'error');
+        return;
+      }
+
+      const newId = `DES-${Date.now().toString().slice(-5)}`;
+      const newDesig = {
+        id: newId,
+        title: titleVal,
+        category: categoryVal,
+        defaultShift: shiftVal,
+        note: noteVal
+      };
+
+      designationsList = [...designationsList, newDesig];
+      saveToLocalCache();
+
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('designations', newId), newDesig);
+      }
+
+      document.getElementById('addDesignationForm').reset();
+      refreshAllUI();
+      showToast(`Added "${titleVal}" to Designation Master!`, 'success');
+    }
+
+    function openQuickAddDesignationModal(targetSelectId) {
+      if (!requireAdminPermission()) return;
+      document.getElementById('designationModalTitle').textContent = 'Add New Designation';
+      document.getElementById('desigModalIdHidden').value = '';
+      document.getElementById('desigModalTargetSelectHidden').value = targetSelectId || '';
+      document.getElementById('desigModalTitleInput').value = '';
+      document.getElementById('desigModalCategoryInput').value = 'Training & Academics';
+      document.getElementById('desigModalShiftInput').value = '09:00 AM - 05:30 PM';
+      document.getElementById('desigModalNoteInput').value = '';
+      document.getElementById('designationModal').classList.remove('hidden');
+    }
+
+    function openEditDesignationModal(desigId) {
+      if (!requireAdminPermission()) return;
+      const desig = designationsList.find(d => d.id === desigId);
+      if (!desig) return;
+
+      document.getElementById('designationModalTitle').textContent = `Edit Designation (${desig.id})`;
+      document.getElementById('desigModalIdHidden').value = desig.id;
+      document.getElementById('desigModalTargetSelectHidden').value = '';
+      document.getElementById('desigModalTitleInput').value = desig.title;
+      document.getElementById('desigModalCategoryInput').value = desig.category;
+      document.getElementById('desigModalShiftInput').value = desig.defaultShift;
+      document.getElementById('desigModalNoteInput').value = desig.note || '';
+      document.getElementById('designationModal').classList.remove('hidden');
+    }
+
+    function closeDesignationModal() {
+      document.getElementById('designationModal').classList.add('hidden');
+    }
+
+    async function handleSaveDesignationModal(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const existingId = document.getElementById('desigModalIdHidden').value;
+      const targetSelectId = document.getElementById('desigModalTargetSelectHidden').value;
+      const newTitle = document.getElementById('desigModalTitleInput').value.trim();
+      const newCategory = document.getElementById('desigModalCategoryInput').value;
+      const newShift = document.getElementById('desigModalShiftInput').value;
+      const newNote = document.getElementById('desigModalNoteInput').value.trim() || 'Training Centre Role';
+
+      if (!newTitle) return;
+
+      if (existingId) {
+        const oldDesig = designationsList.find(d => d.id === existingId);
+        const oldTitle = oldDesig ? oldDesig.title : newTitle;
+
+        designationsList = designationsList.map(d =>
+          d.id === existingId
+            ? { ...d, title: newTitle, category: newCategory, defaultShift: newShift, note: newNote }
+            : d
+        );
+
+        if (oldTitle !== newTitle) {
+          staffList = staffList.map(s => (s.role === oldTitle ? { ...s, role: newTitle } : s));
+          attendanceRecords = attendanceRecords.map(r => (r.role === oldTitle ? { ...r, role: newTitle } : r));
+        }
+
+        saveToLocalCache();
+
+        if (isCloudConnected && currentUser && db) {
+          await setDoc(getPublicDocRef('designations', existingId), {
+            id: existingId,
+            title: newTitle,
+            category: newCategory,
+            defaultShift: newShift,
+            note: newNote
+          });
+
+          if (oldTitle !== newTitle) {
+            for (const st of staffList.filter(s => s.role === newTitle)) {
+              await updateDoc(getPublicDocRef('staff', st.id), { role: newTitle });
+            }
+            for (const rec of attendanceRecords.filter(r => r.role === newTitle)) {
+              await updateDoc(getPublicDocRef('attendance', rec.id), { role: newTitle });
+            }
+          }
+        }
+
+        refreshAllUI();
+        showToast(`Designation "${newTitle}" updated & saved persistently!`, 'success');
+      } else {
+        if (designationsList.some(d => d.title.toLowerCase() === newTitle.toLowerCase())) {
+          showToast(`Designation "${newTitle}" already exists!`, 'error');
+          return;
+        }
+        const newId = `DES-${Date.now().toString().slice(-5)}`;
+        const newDesig = {
+          id: newId,
+          title: newTitle,
+          category: newCategory,
+          defaultShift: newShift,
+          note: newNote
+        };
+
+        designationsList = [...designationsList, newDesig];
+        saveToLocalCache();
+
+        if (isCloudConnected && currentUser && db) {
+          await setDoc(getPublicDocRef('designations', newId), newDesig);
+        }
+
+        refreshAllUI();
+        showToast(`Created designation "${newTitle}"!`, 'success');
+        if (targetSelectId) {
+          const sel = document.getElementById(targetSelectId);
+          if (sel) sel.value = newTitle;
+        }
+      }
+
+      closeDesignationModal();
+    }
+
+    function confirmDeleteDesignation(desigId) {
+      if (!requireAdminPermission()) return;
+      const desig = designationsList.find(d => d.id === desigId);
+      if (!desig) return;
+
+      const assignedCount = staffList.filter(s => s.role === desig.title).length;
+      if (assignedCount > 0) {
+        showToast(`Cannot delete "${desig.title}" while ${assignedCount} staff are assigned to it.`, 'error');
+        return;
+      }
+
+      openConfirmDialog(
+        'Delete Designation (Admin Only)',
+        `Delete "${desig.title}" from the Designation Master?`,
+        async () => {
+          designationsList = designationsList.filter(d => d.id !== desigId);
+          saveToLocalCache();
+          if (isCloudConnected && currentUser && db) {
+            await deleteDoc(getPublicDocRef('designations', desigId));
+          }
+          refreshAllUI();
+          showToast(`Removed "${desig.title}" from Master.`, 'info');
+        }
+      );
+    }
+
+    function confirmResetDesignations() {
+      if (!requireAdminPermission()) return;
+      openConfirmDialog(
+        'Reload 18 Standard Designations',
+        'Restore all 18 standard DDU-GKY / Kaushal Training Centre designations in the Master?',
+        async () => {
+          const existingIds = new Set(designationsList.map(d => d.id));
+          for (const d of DEFAULT_DESIGNATIONS) {
+            if (!existingIds.has(d.id)) {
+              designationsList.push({ ...d });
+            } else {
+              designationsList = designationsList.map(item => (item.id === d.id ? { ...d } : item));
+            }
+            if (isCloudConnected && currentUser && db) {
+              await setDoc(getPublicDocRef('designations', d.id), d);
+            }
+          }
+          designationsList.sort((a, b) => a.id.localeCompare(b.id));
+          saveToLocalCache();
+          refreshAllUI();
+          showToast('18 Standard Training Centre Designations synced!', 'success');
+        }
+      );
+    }
+
+    function renderDesignationMaster() {
+      const tbody = document.getElementById('designationMasterTableBody');
+      if (!tbody) return;
+      const catFilter = document.getElementById('desigCategoryFilter')?.value || 'ALL';
+      const searchQ = (document.getElementById('desigSearchInput')?.value || '').trim().toLowerCase();
+
+      document.getElementById('badgeDesignationCount').textContent = designationsList.length;
+
+      const filtered = designationsList.filter(d => {
+        const matchCat = catFilter === 'ALL' || d.category === catFilter;
+        const matchSearch =
+          d.title.toLowerCase().includes(searchQ) ||
+          d.category.toLowerCase().includes(searchQ) ||
+          (d.note || '').toLowerCase().includes(searchQ);
+        return matchCat && matchSearch;
+      });
+
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No designations match your filter.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(d => {
+        const assignedCount = staffList.filter(s => s.role === d.title).length;
+        const actionButtons = isAdminUnlocked
+          ? `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openEditDesignationModal('${d.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition">
+                Edit
+              </button>
+              <button onclick="confirmDeleteDesignation('${d.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg border border-rose-200 transition">
+                Delete
+              </button>
+            </div>
+          `
+          : `
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+              🔒 Admin Only
+            </span>
+          `;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${d.title}</div>
+            <div class="text-[11px] text-slate-500">${d.note || ''}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${d.category}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-mono text-slate-600">${d.defaultShift}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${assignedCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${assignedCount}</span>
+          </td>
+          <td class="py-3 px-4 text-right">${actionButtons}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // MODALS (SELFIE LIGHTBOX & CONFIRMATION DIALOG)
+    // =========================================================================
+    function openSelfieModal(recordId) {
+      const rec = attendanceRecords.find(r => r.id === recordId);
+      if (!rec) return;
+      document.getElementById('modalSelfieTitle').textContent = `${rec.staffName} (${rec.staffId}) — ${rec.role}`;
+      document.getElementById('modalSelfieSubtitle').textContent = `Date: ${rec.date} | In: ${rec.checkInTime} | Out: ${rec.checkOutTime || 'Pending'}`;
+      document.getElementById('modalSelfieImage').src = rec.checkOutSelfie || rec.checkInSelfie;
+      document.getElementById('modalSelfieMeta').textContent = `Geo-Tag: ${rec.location} • ${rec.remark || ''}`;
+      document.getElementById('selfieModal').classList.remove('hidden');
+    }
+
+    function closeSelfieModal() {
+      document.getElementById('selfieModal').classList.add('hidden');
+    }
+
+    function openConfirmDialog(title, message, onConfirmCallback) {
+      document.getElementById('confirmDialogTitle').textContent = title;
+      document.getElementById('confirmDialogMessage').textContent = message;
+      const actionBtn = document.getElementById('confirmDialogActionBtn');
+      actionBtn.onclick = async () => {
+        closeConfirmDialog();
+        if (typeof onConfirmCallback === 'function') await onConfirmCallback();
+      };
+      document.getElementById('confirmDialogModal').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('confirmDialogModal').classList.add('hidden');
+    }
+
+    // Expose functions globally for inline HTML handlers
+    window.switchTab = switchTab;
+    window.setAdminSubTab = setAdminSubTab;
+    window.openAdminLoginModal = openAdminLoginModal;
+    window.closeAdminLoginModal = closeAdminLoginModal;
+    window.handleAdminUnlockSubmit = handleAdminUnlockSubmit;
+    window.logoutAdminMode = logoutAdminMode;
+    window.handleSavePolicySettings = handleSavePolicySettings;
+    window.handleChangeAdminPin = handleChangeAdminPin;
+    window.handleSaveGoogleDriveConfig = handleSaveGoogleDriveConfig;
+    window.connectGoogleDrive = connectGoogleDrive;
+    window.backupAllToGoogleDrive = backupAllToGoogleDrive;
+    window.renderDashboard = renderDashboard;
+    window.renderDashboardTable = renderDashboardTable;
+    window.prepareQuickPunch = prepareQuickPunch;
+    window.onMarkStaffChange = onMarkStaffChange;
+    window.setPunchType = setPunchType;
+    window.detectLiveGPSLocation = detectLiveGPSLocation;
+    window.startCameraStream = startCameraStream;
+    window.capturePhotoFromVideo = capturePhotoFromVideo;
+    window.handleSelfieFileUpload = handleSelfieFileUpload;
+    window.submitAttendanceRecord = submitAttendanceRecord;
+    window.setReportMode = setReportMode;
+    window.renderReportsView = renderReportsView;
+    window.exportReportToExcel = exportReportToExcel;
+    window.onNewStaffDesignationChange = onNewStaffDesignationChange;
+    window.handleAddStaff = handleAddStaff;
+    window.openEditStaffModal = openEditStaffModal;
+    window.closeEditStaffModal = closeEditStaffModal;
+    window.handleSaveEditedStaff = handleSaveEditedStaff;
+    window.confirmRemoveStaff = confirmRemoveStaff;
+    window.renderStaffDirectory = renderStaffDirectory;
+    window.handleAddDesignation = handleAddDesignation;
+    window.openQuickAddDesignationModal = openQuickAddDesignationModal;
+    window.openEditDesignationModal = openEditDesignationModal;
+    window.closeDesignationModal = closeDesignationModal;
+    window.handleSaveDesignationModal = handleSaveDesignationModal;
+    window.confirmDeleteDesignation = confirmDeleteDesignation;
+    window.confirmResetDesignations = confirmResetDesignations;
+    window.renderDesignationMaster = renderDesignationMaster;
+    window.openSelfieModal = openSelfieModal;
+    window.closeSelfieModal = closeSelfieModal;
+    window.closeConfirmDialog = closeConfirmDialog;
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      startLiveClock();
+      initReportDatePickers();
+      updateAdminAccessUI();
+      initOnlineCloudPortal();
+    });
+  </script>
+</body>
+</html>
