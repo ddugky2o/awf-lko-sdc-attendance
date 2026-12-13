@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kaushal Rural Skill Portal — Centralized Cloud &amp; Google Drive Attendance MIS</title>
+  <title>AWF LKO SDC Attendance-2026-27</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for real .xlsx Excel export & Google Drive Excel Backup -->
@@ -17,6 +17,7 @@
       font-family: 'Inter', sans-serif;
       background-color: #eef2f6;
     }
+    /* Custom scrollbar for clean MIS tables */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -30,6 +31,14 @@
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
+    }
+    /* Hide horizontal scrollbar on tab bar while keeping scroll functionality */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
     .tricolor-bar {
       background: linear-gradient(90deg, #ff9933 0%, #ff9933 33.33%, #ffffff 33.33%, #ffffff 66.66%, #138808 66.66%, #138808 100%);
@@ -55,10 +64,11 @@
   <!-- Main Header -->
   <header class="bg-slate-950 text-white shadow-xl sticky top-0 z-30 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-      <!-- Brand / Centre Identity -->
+      <!-- Brand / Centre Identity & Custom Logo Slot -->
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shrink-0 border border-amber-300/40">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div id="headerLogoContainer" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shrink-0 border border-amber-300/40 overflow-hidden">
+          <img id="headerCustomLogoImg" src="" alt="AWF LKO SDC Logo" class="hidden w-full h-full object-contain bg-white p-1" />
+          <svg id="headerDefaultLogoSvg" class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
           </svg>
@@ -66,7 +76,7 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 id="headerCentreName" class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
-              KAUSHAL RURAL SKILL DEVELOPMENT CENTRE
+              AWF LKO SDC Attendance-2026-27
             </h1>
             <span id="cloudSyncBadge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
@@ -74,12 +84,12 @@
             </span>
           </div>
           <p class="text-xs text-slate-400 mt-0.5">
-            Centre ID: <span id="headerCentreCode" class="font-mono text-amber-300 font-semibold">UP-LKO-042</span> &bull; Multi-Device Centralized MIS &amp; Google Drive Backup
+            Centre Code: <span id="headerCentreCode" class="font-mono text-amber-300 font-semibold">AWF-LKO-SDC-26</span> &bull; Arunodaya Welfare Foundation Skill Development Centre, Lucknow
           </p>
         </div>
       </div>
 
-      <!-- Status Pills: Google Drive + Admin Lock + Live IST Clock -->
+      <!-- Status Pills: Google Drive + Admin Lock + Live Clock -->
       <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2">
         <!-- Google Drive Status & Quick Connect/Backup -->
         <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
@@ -107,7 +117,7 @@
           </button>
         </div>
 
-        <!-- Live IST Digital Clock -->
+        <!-- Live Digital Clock -->
         <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
           <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
           <div>
@@ -154,17 +164,17 @@
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[11px] font-bold uppercase tracking-wider">
-                🇮🇳 Skill India &bull; DDU-GKY MIS
+                🇮🇳 AWF LKO SDC Attendance-2026-27
               </span>
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
-                🌐 Multi-Device Centralized Cloud Active
+                🌐 Multi-Device Centralized Sync
               </span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
               Centralized Centre Attendance &amp; Punctuality Dashboard
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Every punch from mobile phones, tablets, or desktops syncs to one centralized cloud register &amp; Google Drive folder (<code class="text-amber-300 font-mono">Kaushal_Attendance_Selfies_&_Records</code>). Active Shift Rule: <strong id="bannerShiftPolicy" class="text-amber-300">09:00 AM - 05:30 PM (Late after 09:30 AM, Full Day 8h)</strong>.
+              Punches from mobile phones, tablets, or desktops sync to the centralized register &amp; Google Drive folder (<code class="text-amber-300 font-mono">AWF_LKO_SDC_Attendance-2026-27</code>). Active Shift Rule: <strong id="bannerShiftPolicy" class="text-amber-300">09:00 AM - 05:30 PM (Late after 09:30 AM, Full Day 8h)</strong>.
             </p>
           </div>
 
@@ -345,7 +355,7 @@
                 📍 Auto-Detect GPS
               </button>
             </div>
-            <input type="text" id="markLocationInput" value="Kaushal Kendra Centre (UP-LKO-042)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="markLocationInput" value="AWF LKO SDC Attendance-2026-27 (Lucknow)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
@@ -354,7 +364,7 @@
           </div>
 
           <button type="button" onclick="submitAttendanceRecord()" id="submitAttendanceBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
-            <span>☁️</span> Save to Central Cloud &amp; Google Drive
+            <span>☁️</span> Save to Central Register &amp; Google Drive
           </button>
         </div>
 
@@ -381,7 +391,7 @@
             <div id="cameraPlaceholder" class="text-center p-6 space-y-2">
               <div class="w-14 h-14 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center mx-auto text-2xl">🤳</div>
               <p class="text-sm font-bold text-slate-200">Camera Preview Standby</p>
-              <p class="text-xs text-slate-400 max-w-xs mx-auto">Click <strong>Open Camera</strong> to take a live selfie or <strong>Upload Selfie</strong> to burn live IST date, time &amp; GPS watermark.</p>
+              <p class="text-xs text-slate-400 max-w-xs mx-auto">Click <strong>Open Camera</strong> to take a live selfie or <strong>Upload Selfie</strong> to burn live date, time &amp; GPS watermark.</p>
             </div>
             <button type="button" id="captureSelfieBtn" onclick="capturePhotoFromVideo()" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-lg transition flex items-center gap-2">
               <span>📸</span> Capture Selfie Now
@@ -403,8 +413,8 @@
               <div class="text-xs text-slate-600 space-y-1 flex-1">
                 <p class="font-bold text-slate-800">Embedded Audit Watermark:</p>
                 <p>&bull; Staff Name, ID &amp; Admin-Verified Designation</p>
-                <p>&bull; Exact System Date &amp; IST Time (HH:MM:SS)</p>
-                <p>&bull; Auto-uploaded to Central Cloud &amp; Google Drive</p>
+                <p>&bull; Exact System Date &amp; Time (HH:MM:SS)</p>
+                <p>&bull; Auto-uploaded to Cloud &amp; Google Drive when connected</p>
               </div>
             </div>
           </div>
@@ -419,9 +429,9 @@
       <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Centralized MIS Compliance &amp; Audit</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">AWF LKO SDC Attendance-2026-27 MIS</span>
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">Attendance Reports (Daily, Weekly &amp; Monthly)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Unified across all staff devices. Export multi-sheet Excel (<code>.xlsx</code>), Print, or Backup directly to Google Drive.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Export multi-sheet Excel (<code>.xlsx</code>), Print, or Backup directly to Google Drive.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 no-print">
@@ -526,7 +536,7 @@
           <div>
             <h3 class="text-sm font-extrabold text-amber-950">Read-Only Mode (MIS &amp; Trainer Protection Active)</h3>
             <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
-              Only the <strong>Centre Admin</strong> can add/edit/delete staff, edit the 18+ designations, change shift/late timings, or configure Google Drive &amp; Admin PIN.
+              Only the <strong>Centre Admin</strong> can add/edit/delete staff, edit the 18+ designations, change shift/late timings, or configure Centre Logo, Admin PIN &amp; Google Drive.
             </p>
           </div>
         </div>
@@ -539,10 +549,10 @@
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase tracking-wider">
-            Centralized Admin Master Governance
+            AWF LKO SDC Attendance-2026-27 &bull; Admin Master
           </div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Staff Roster, Designations, Shift Policy &amp; Drive Backup</h2>
-          <p class="text-xs text-slate-500">All updates save persistently to Cloud Firestore &amp; local storage across every connected device.</p>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Staff Roster, Designations, Logo, Shift Policy &amp; Drive</h2>
+          <p class="text-xs text-slate-500">All updates save persistently across sessions/cloud and sync when connected.</p>
         </div>
 
         <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-1 self-start lg:self-auto">
@@ -553,7 +563,7 @@
             🏷️ Designation Master (<span id="badgeDesignationCount">0</span>)
           </button>
           <button type="button" onclick="setAdminSubTab('SETTINGS')" id="adminSubTab-SETTINGS" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
-            ⚙️ Shift, PIN &amp; Google Drive
+            ⚙️ Logo, Shift, PIN &amp; Drive
           </button>
         </div>
       </div>
@@ -568,7 +578,7 @@
           <form id="addStaffForm" onsubmit="handleAddStaff(event)" class="space-y-3.5">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Staff ID *</label>
-              <input type="text" id="newStaffId" required placeholder="e.g., KRS-107" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="newStaffId" required placeholder="e.g., AWF-107" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
 
             <div>
@@ -606,7 +616,7 @@
             </div>
 
             <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 mt-2">
-              <span>➕</span> Add Protected Staff to Cloud
+              <span>➕</span> Add Protected Staff
             </button>
           </form>
         </div>
@@ -698,7 +708,7 @@
             </div>
 
             <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 mt-2">
-              <span>💾</span> Save Designation to Cloud
+              <span>💾</span> Save Designation
             </button>
           </form>
         </div>
@@ -707,7 +717,7 @@
           <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Training Centre Designation Master List</h3>
-              <p class="text-xs text-slate-500">All 18 pre-loaded DDU-GKY / Skill roles are editable by Admin &amp; sync across all staff.</p>
+              <p class="text-xs text-slate-500">All 18 pre-loaded roles are editable by Admin &amp; sync across assigned staff &amp; reports.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="desigCategoryFilter" onchange="renderDesignationMaster()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -742,58 +752,96 @@
         </div>
       </div>
 
-      <!-- SUB-PANEL C: SHIFT POLICY, ADMIN PIN & GOOGLE DRIVE AUTO-BACKUP -->
+      <!-- SUB-PANEL C: LOGO SLOT, SHIFT POLICY, ADMIN PIN & GOOGLE DRIVE -->
       <div id="adminPanel-SETTINGS" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left 7 Cols: Shift Time, Late Cutoff & Centre Identity -->
-        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
-          <div>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Persistent Timing &amp; Centre Engine</span>
-            <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Configure Shift Timing, Late Cutoff &amp; Centre Details</h3>
-            <p class="text-xs text-slate-500 mt-1">Changes save persistently to Cloud &amp; Local Storage and immediately apply to all dashboard &amp; report calculations.</p>
-          </div>
-
-          <form id="policySettingsForm" onsubmit="handleSavePolicySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Training Centre Name *</label>
-              <input type="text" id="cfgCentreName" required value="KAUSHAL RURAL SKILL DEVELOPMENT CENTRE" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Centre Code / ID *</label>
-              <input type="text" id="cfgCentreCode" required value="UP-LKO-042" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift Start Time *</label>
-              <input type="time" id="cfgShiftStart" required value="09:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift End Time *</label>
-              <input type="time" id="cfgShiftEnd" required value="17:30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Late Grace Period (Minutes) *</label>
-              <input type="number" id="cfgGraceMinutes" required min="0" max="180" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <p class="text-[11px] text-slate-400 mt-1">e.g., 30 mins after 09:00 AM = Late after 09:30 AM</p>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Full-Day / Half-Day Hours *</label>
-              <div class="grid grid-cols-2 gap-2">
-                <input type="number" id="cfgFullDayHours" required min="4" max="16" step="0.5" value="8" title="Full Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                <input type="number" id="cfgHalfDayHours" required min="2" max="8" step="0.5" value="4" title="Half Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <!-- Left 7 Cols: Centre Branding, Custom Logo Slot & Shift Timing Policy -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Custom Centre Logo Slot Card -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Custom Centre Branding Slot</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Replace Default Emblem With Your Own Logo</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Upload a logo image file or paste an image URL to replace the top-left header emblem.</p>
               </div>
-              <p class="text-[11px] text-slate-400 mt-1">Left: Full-Day hrs &bull; Right: Half-Day hrs</p>
-            </div>
-
-            <div class="sm:col-span-2 pt-2">
-              <button type="submit" id="btnSavePolicySettings" class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition">
-                💾 Save &amp; Apply Shift Timing Policy
+              <button type="button" id="btnResetCustomLogo" onclick="resetCustomLogo()" class="text-xs font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-1.5 rounded-xl border border-slate-200 transition">
+                Reset Logo
               </button>
             </div>
-          </form>
+
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <div id="settingsLogoPreviewBox" class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                <img id="settingsLogoPreviewImg" src="" alt="Custom Logo Preview" class="hidden w-full h-full object-contain bg-white p-1" />
+                <span id="settingsLogoDefaultText" class="text-xs font-extrabold text-amber-300">DEFAULT</span>
+              </div>
+              <div class="flex-1 space-y-2.5 w-full">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label id="lblUploadCustomLogo" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer transition shadow-sm">
+                    📤 Upload Logo Image (PNG/JPG)
+                    <input type="file" id="customLogoFileInput" accept="image/*" onchange="handleCustomLogoUpload(event)" class="hidden" />
+                  </label>
+                </div>
+                <div class="flex gap-2">
+                  <input type="url" id="cfgCustomLogoUrl" placeholder="Or paste logo image URL (https://.../logo.png)" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" id="btnApplyLogoUrl" onclick="applyCustomLogoFromUrl()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition">
+                    Apply URL
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shift Timing, Late Cutoff & Centre Identity Card -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Persistent Timing &amp; Centre Engine</span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Configure Shift Timing, Late Cutoff &amp; Centre Details</h3>
+              <p class="text-xs text-slate-500 mt-1">Changes save persistently and immediately apply to dashboard &amp; report calculations.</p>
+            </div>
+
+            <form id="policySettingsForm" onsubmit="handleSavePolicySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Portal / Centre Title *</label>
+                <input type="text" id="cfgCentreName" required value="AWF LKO SDC Attendance-2026-27" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Centre Code / ID *</label>
+                <input type="text" id="cfgCentreCode" required value="AWF-LKO-SDC-26" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift Start Time *</label>
+                <input type="time" id="cfgShiftStart" required value="09:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Office / Shift End Time *</label>
+                <input type="time" id="cfgShiftEnd" required value="17:30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Late Grace Period (Minutes) *</label>
+                <input type="number" id="cfgGraceMinutes" required min="0" max="180" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <p class="text-[11px] text-slate-400 mt-1">e.g., 30 mins after 09:00 AM = Late after 09:30 AM</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Full-Day / Half-Day Hours *</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" id="cfgFullDayHours" required min="4" max="16" step="0.5" value="8" title="Full Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="number" id="cfgHalfDayHours" required min="2" max="8" step="0.5" value="4" title="Half Day Hours" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Left: Full-Day hrs &bull; Right: Half-Day hrs</p>
+              </div>
+
+              <div class="sm:col-span-2 pt-2">
+                <button type="submit" id="btnSavePolicySettings" class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition">
+                  💾 Save &amp; Apply Shift Timing Policy
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
 
         <!-- Right 5 Cols: Admin PIN Change + Google Drive Auto-Backup Configuration -->
@@ -826,7 +874,7 @@
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Google Drive Cloud Storage</span>
               <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Auto-Save Selfies &amp; Records to Google Drive</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Connect your Google account to automatically create folder <code class="font-mono text-sky-700 font-bold">Kaushal_Attendance_Selfies_&_Records</code> and upload every stamped selfie + Excel/JSON backup.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your Google account to automatically create folder <code class="font-mono text-sky-700 font-bold">AWF_LKO_SDC_Attendance-2026-27</code> and upload stamped selfies + Excel/JSON backups.</p>
             </div>
 
             <form onsubmit="handleSaveGoogleDriveConfig(event)" class="space-y-3">
@@ -852,7 +900,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-auto">
-    Kaushal Rural Skill Development Centre &bull; Centralized Multi-Device Cloud MIS &amp; Google Drive Auto-Backup Portal
+    AWF LKO SDC Attendance-2026-27 &bull; Arunodaya Welfare Foundation Skill Development Centre, Lucknow &bull; Centralized Multi-Device MIS &amp; Google Drive Backup
   </footer>
 
   <!-- ========================================================= -->
@@ -1058,6 +1106,9 @@
       collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    const PORTAL_BRAND_NAME = 'AWF LKO SDC Attendance-2026-27';
+    const DRIVE_FOLDER_NAME = 'AWF_LKO_SDC_Attendance-2026-27';
+
     // =========================================================================
     // 18 PRE-LOADED TRAINING CENTRE DESIGNATIONS
     // =========================================================================
@@ -1068,7 +1119,7 @@
       { id: 'DES-04', title: 'Centre Manager', category: 'Management & Leadership', defaultShift: '09:00 AM - 05:30 PM', note: 'Day-to-day batch, staff & facility administration' },
       { id: 'DES-05', title: 'Domain Trainer', category: 'Training & Academics', defaultShift: '08:30 AM - 05:00 PM', note: 'Trade theory, practical lab & OJT training' },
       { id: 'DES-06', title: 'Non-Domain Trainer', category: 'Training & Academics', defaultShift: '08:30 AM - 05:00 PM', note: 'IT literacy, English & Soft Skills modules' },
-      { id: 'DES-07', title: 'MIS Executive', category: 'MIS, Mobilisation & Placement', defaultShift: '09:00 AM - 05:30 PM', note: 'Kaushal Bharat / Kaushal Panjee portal & documentation' },
+      { id: 'DES-07', title: 'MIS Executive', category: 'MIS, Mobilisation & Placement', defaultShift: '09:00 AM - 05:30 PM', note: 'Skill MIS portal & attendance documentation' },
       { id: 'DES-08', title: 'Mobiliser', category: 'MIS, Mobilisation & Placement', defaultShift: '10:00 AM - 06:30 PM', note: 'Rural candidate counselling & batch mobilisation' },
       { id: 'DES-09', title: 'Placement Coordinator', category: 'MIS, Mobilisation & Placement', defaultShift: '09:00 AM - 05:30 PM', note: 'Employer tie-ups, interviews & post-placement tracking' },
       { id: 'DES-10', title: 'Girls Hostel Warden', category: 'Hostel & Security', defaultShift: '02:00 PM - 10:00 PM', note: 'Female residential hostel safety, discipline & welfare' },
@@ -1083,17 +1134,18 @@
     ];
 
     const DEFAULT_STAFF = [
-      { id: 'KRS-101', name: 'Rajesh Kumar Sharma', role: 'Centre Head', mobile: '9839112201', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
-      { id: 'KRS-102', name: 'Priya Srivastava', role: 'MIS Executive', mobile: '9839112202', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
-      { id: 'KRS-103', name: 'Amitabh Verma', role: 'Domain Trainer', mobile: '9839112203', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
-      { id: 'KRS-104', name: 'Neha Singh', role: 'Non-Domain Trainer', mobile: '9839112204', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
-      { id: 'KRS-105', name: 'Sunita Devi', role: 'Girls Hostel Warden', mobile: '9839112205', shift: '02:00 PM - 10:00 PM', addedByAdmin: true },
-      { id: 'KRS-106', name: 'Ramesh Yadav', role: 'Security Guard', mobile: '9839112206', shift: '08:00 PM - 08:00 AM', addedByAdmin: true }
+      { id: 'AWF-101', name: 'Rajesh Kumar Sharma', role: 'Centre Head', mobile: '9839112201', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
+      { id: 'AWF-102', name: 'Priya Srivastava', role: 'MIS Executive', mobile: '9839112202', shift: '09:00 AM - 05:30 PM', addedByAdmin: true },
+      { id: 'AWF-103', name: 'Amitabh Verma', role: 'Domain Trainer', mobile: '9839112203', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
+      { id: 'AWF-104', name: 'Neha Singh', role: 'Non-Domain Trainer', mobile: '9839112204', shift: '08:30 AM - 05:00 PM', addedByAdmin: true },
+      { id: 'AWF-105', name: 'Sunita Devi', role: 'Girls Hostel Warden', mobile: '9839112205', shift: '02:00 PM - 10:00 PM', addedByAdmin: true },
+      { id: 'AWF-106', name: 'Ramesh Yadav', role: 'Security Guard', mobile: '9839112206', shift: '08:00 PM - 08:00 AM', addedByAdmin: true }
     ];
 
     const DEFAULT_POLICY = {
-      centreName: 'KAUSHAL RURAL SKILL DEVELOPMENT CENTRE',
-      centreCode: 'UP-LKO-042',
+      centreName: PORTAL_BRAND_NAME,
+      centreCode: 'AWF-LKO-SDC-26',
+      customLogoDataUrl: '',
       shiftStart: '09:00',
       shiftEnd: '17:30',
       graceMinutes: 30,
@@ -1104,10 +1156,10 @@
     };
 
     const LS_KEYS = {
-      POLICY: 'kaushal_portal_policy_v2',
-      DESIGNATIONS: 'kaushal_portal_designations_v2',
-      STAFF: 'kaushal_portal_staff_v2',
-      ATTENDANCE: 'kaushal_portal_attendance_v2'
+      POLICY: 'awf_lko_sdc_2026_27_policy_v1',
+      DESIGNATIONS: 'awf_lko_sdc_2026_27_designations_v1',
+      STAFF: 'awf_lko_sdc_2026_27_staff_v1',
+      ATTENDANCE: 'awf_lko_sdc_2026_27_attendance_v1'
     };
 
     // =========================================================================
@@ -1117,7 +1169,7 @@
     let auth = null;
     let currentUser = null;
     let isCloudConnected = false;
-    let appId = typeof __app_id !== 'undefined' ? __app_id : 'kaushal-skill-portal';
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'awf-lko-sdc-2026-27';
 
     let isAdminUnlocked = false;
     let designationsList = [];
@@ -1288,6 +1340,100 @@
     }
 
     // =========================================================================
+    // CUSTOM LOGO SLOT MANAGEMENT
+    // =========================================================================
+    function renderCustomLogoSlot() {
+      const logoSrc = (centrePolicy.customLogoDataUrl || '').trim();
+      const headerImg = document.getElementById('headerCustomLogoImg');
+      const headerSvg = document.getElementById('headerDefaultLogoSvg');
+      const previewImg = document.getElementById('settingsLogoPreviewImg');
+      const previewDefaultText = document.getElementById('settingsLogoDefaultText');
+      const urlInput = document.getElementById('cfgCustomLogoUrl');
+
+      if (logoSrc) {
+        headerImg.src = logoSrc;
+        headerImg.classList.remove('hidden');
+        headerSvg.classList.add('hidden');
+        previewImg.src = logoSrc;
+        previewImg.classList.remove('hidden');
+        previewDefaultText.classList.add('hidden');
+        if (urlInput && !logoSrc.startsWith('data:')) {
+          urlInput.value = logoSrc;
+        }
+      } else {
+        headerImg.src = '';
+        headerImg.classList.add('hidden');
+        headerSvg.classList.remove('hidden');
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        previewDefaultText.classList.remove('hidden');
+      }
+    }
+
+    async function persistPolicyChange() {
+      saveToLocalCache();
+      syncPolicyToUI();
+      if (isCloudConnected && currentUser && db) {
+        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
+      }
+    }
+
+    function handleCustomLogoUpload(event) {
+      if (!requireAdminPermission()) {
+        event.target.value = '';
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please choose a valid PNG/JPG/WebP logo file.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const img = new Image();
+        img.onload = async () => {
+          // Resize logo cleanly to keep storage lightweight
+          const canvas = document.createElement('canvas');
+          const maxDim = 160;
+          const ratio = Math.min(maxDim / (img.width || 160), maxDim / (img.height || 160), 1);
+          canvas.width = Math.max(1, Math.round((img.width || 160) * ratio));
+          canvas.height = Math.max(1, Math.round((img.height || 160) * ratio));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          centrePolicy = { ...centrePolicy, customLogoDataUrl: canvas.toDataURL('image/png') };
+          await persistPolicyChange();
+          showToast('Custom Centre Logo updated!', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function applyCustomLogoFromUrl() {
+      if (!requireAdminPermission()) return;
+      const urlVal = (document.getElementById('cfgCustomLogoUrl')?.value || '').trim();
+      if (!urlVal) {
+        showToast('Enter a valid logo image URL first.', 'error');
+        return;
+      }
+      centrePolicy = { ...centrePolicy, customLogoDataUrl: urlVal };
+      await persistPolicyChange();
+      showToast('Logo URL applied to header!', 'success');
+    }
+
+    async function resetCustomLogo() {
+      if (!requireAdminPermission()) return;
+      centrePolicy = { ...centrePolicy, customLogoDataUrl: '' };
+      const urlInput = document.getElementById('cfgCustomLogoUrl');
+      if (urlInput) urlInput.value = '';
+      await persistPolicyChange();
+      showToast('Restored default emblem.', 'info');
+    }
+
+    // =========================================================================
     // FIRESTORE PATH HELPERS & CENTRAL CLOUD SYNC
     // =========================================================================
     function getPublicCollectionRef(collectionName) {
@@ -1305,7 +1451,7 @@
       try {
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
         if (!firebaseConfig) {
-          updateCloudBadge(false, 'Local Sync Mode');
+          updateCloudBadge(false, 'Central Local Storage');
           return;
         }
 
@@ -1326,7 +1472,7 @@
         subscribeToRealtimeCollections();
       } catch (err) {
         isCloudConnected = false;
-        updateCloudBadge(false, 'Hybrid Local Mode');
+        updateCloudBadge(false, 'Central Local Storage');
       }
     }
 
@@ -1337,8 +1483,8 @@
         badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5';
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> ${labelText}`;
       } else {
-        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1.5';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> ${labelText}`;
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> ${labelText}`;
       }
     }
 
@@ -1433,11 +1579,7 @@
 
       const clientId = document.getElementById('cfgGoogleClientId').value.trim();
       centrePolicy = { ...centrePolicy, googleClientId: clientId };
-      saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
-      }
+      await persistPolicyChange();
       showToast('Google OAuth Client ID saved persistently!', 'success');
     }
 
@@ -1467,7 +1609,7 @@
             document.getElementById('driveStatusPill').className = 'text-[11px] font-bold text-emerald-300 flex items-center gap-1';
             document.getElementById('btnDriveConnect').classList.add('hidden');
             document.getElementById('btnDriveBackupNow').classList.remove('hidden');
-            showToast('Google Drive connected! Creating backup folder...', 'success');
+            showToast('Google Drive connected! Creating folder...', 'success');
             await ensureGoogleDriveFolder();
           }
         }
@@ -1480,8 +1622,7 @@
       if (!googleDriveAccessToken) return null;
       if (googleDriveFolderId) return googleDriveFolderId;
 
-      const folderName = 'Kaushal_Attendance_Selfies_&_Records';
-      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id,name)`;
+      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${DRIVE_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id,name)`;
 
       const res = await fetch(searchUrl, {
         headers: { Authorization: `Bearer ${googleDriveAccessToken}` }
@@ -1499,7 +1640,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          name: folderName,
+          name: DRIVE_FOLDER_NAME,
           mimeType: 'application/vnd.google-apps.folder'
         })
       });
@@ -1547,37 +1688,37 @@
         return;
       }
 
-      showToast('Uploading full attendance register & JSON backup to Google Drive...', 'info');
+      showToast(`Uploading attendance workbook & backup to "${DRIVE_FOLDER_NAME}"...`, 'info');
       const todayStr = getLocalDateString();
 
-      // 1. Upload JSON Snapshot
       const jsonPayload = JSON.stringify({
+        portal: PORTAL_BRAND_NAME,
         exportedAt: new Date().toISOString(),
-        centrePolicy,
+        centrePolicy: { ...centrePolicy, adminPin: undefined },
         designationsList,
         staffList,
         attendanceRecords
       }, null, 2);
+
       const jsonOk = await uploadBlobToGoogleDrive(
         new Blob([jsonPayload], { type: 'application/json' }),
-        `Kaushal_MIS_Full_Backup_${todayStr}.json`,
+        `AWF_LKO_SDC_Backup_${todayStr}.json`,
         'application/json'
       );
 
-      // 2. Upload Excel Workbook Snapshot
       let xlsxOk = false;
       if (typeof XLSX !== 'undefined') {
         const wb = buildAttendanceWorkbook();
         const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
         xlsxOk = await uploadBlobToGoogleDrive(
           new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-          `Kaushal_Attendance_Report_${todayStr}.xlsx`,
+          `AWF_LKO_SDC_Attendance-2026-27_${todayStr}.xlsx`,
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         );
       }
 
       if (jsonOk || xlsxOk) {
-        showToast('Excel & JSON backup saved inside "Kaushal_Attendance_Selfies_&_Records" on Google Drive!', 'success');
+        showToast(`Saved to Google Drive folder "${DRIVE_FOLDER_NAME}"!`, 'success');
       } else {
         showToast('Google Drive backup failed. Please reconnect Drive.', 'error');
       }
@@ -1658,7 +1799,8 @@
         'cfgCentreName', 'cfgCentreCode', 'cfgShiftStart', 'cfgShiftEnd',
         'cfgGraceMinutes', 'cfgFullDayHours', 'cfgHalfDayHours', 'btnSavePolicySettings',
         'currentAdminPinInput', 'newAdminPinInput', 'btnUpdateAdminPin',
-        'cfgGoogleClientId', 'btnSaveDriveClientId'
+        'cfgGoogleClientId', 'btnSaveDriveClientId', 'customLogoFileInput',
+        'cfgCustomLogoUrl', 'btnApplyLogoUrl', 'btnResetCustomLogo'
       ];
       policyInputs.forEach(id => {
         const el = document.getElementById(id);
@@ -1723,13 +1865,15 @@
     }
 
     // =========================================================================
-    // FIX 2 & 3: PERSISTENT SHIFT TIMING POLICY & ADMIN PIN UPDATE
+    // PERSISTENT SHIFT TIMING POLICY & ADMIN PIN UPDATE
     // =========================================================================
     function syncPolicyToUI() {
-      document.getElementById('headerCentreName').textContent = centrePolicy.centreName || DEFAULT_POLICY.centreName;
+      const activeName = centrePolicy.centreName || PORTAL_BRAND_NAME;
+      document.title = activeName;
+      document.getElementById('headerCentreName').textContent = activeName;
       document.getElementById('headerCentreCode').textContent = centrePolicy.centreCode || DEFAULT_POLICY.centreCode;
 
-      document.getElementById('cfgCentreName').value = centrePolicy.centreName || DEFAULT_POLICY.centreName;
+      document.getElementById('cfgCentreName').value = activeName;
       document.getElementById('cfgCentreCode').value = centrePolicy.centreCode || DEFAULT_POLICY.centreCode;
       document.getElementById('cfgShiftStart').value = centrePolicy.shiftStart || '09:00';
       document.getElementById('cfgShiftEnd').value = centrePolicy.shiftEnd || '17:30';
@@ -1737,6 +1881,8 @@
       document.getElementById('cfgFullDayHours').value = centrePolicy.fullDayHours ?? 8;
       document.getElementById('cfgHalfDayHours').value = centrePolicy.halfDayHours ?? 4;
       document.getElementById('cfgGoogleClientId').value = centrePolicy.googleClientId || '';
+
+      renderCustomLogoSlot();
 
       const cutoffMins = getShiftCutoffMinutes();
       const cutoffH = Math.floor(cutoffMins / 60) % 24;
@@ -1757,7 +1903,7 @@
 
       const updatedPolicy = {
         ...centrePolicy,
-        centreName: document.getElementById('cfgCentreName').value.trim() || DEFAULT_POLICY.centreName,
+        centreName: document.getElementById('cfgCentreName').value.trim() || PORTAL_BRAND_NAME,
         centreCode: document.getElementById('cfgCentreCode').value.trim() || DEFAULT_POLICY.centreCode,
         shiftStart: document.getElementById('cfgShiftStart').value || '09:00',
         shiftEnd: document.getElementById('cfgShiftEnd').value || '17:30',
@@ -1821,11 +1967,7 @@
       }
 
       centrePolicy = { ...centrePolicy, adminPin: newPin };
-      saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
-      }
+      await persistPolicyChange();
 
       document.getElementById('currentAdminPinInput').value = '';
       document.getElementById('newAdminPinInput').value = '';
@@ -1980,7 +2122,7 @@
           `;
 
           if (record.status === 'LATE') {
-            const lateMins = record.lateMinutes || calculateLateMinutes(record.checkInTime);
+            const lateMins = record.lateMinutes ?? calculateLateMinutes(record.checkInTime);
             statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⏰ Late (+${lateMins}m)</span>`;
           } else {
             statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ On-Time</span>`;
@@ -2229,11 +2371,11 @@
       const punchLabel = selectedPunchType === 'CHECK_IN' ? 'CHECK-IN' : 'CHECK-OUT';
 
       ctx.fillStyle = selectedPunchType === 'CHECK_IN' ? 'rgba(5, 150, 105, 0.92)' : 'rgba(225, 29, 72, 0.92)';
-      ctx.fillRect(12, 12, 165, 26);
+      ctx.fillRect(12, 12, 180, 26);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`KAUSHAL ${punchLabel}`, 20, 29);
+      ctx.fillText(`AWF LKO ${punchLabel}`, 20, 29);
 
       const bannerHeight = 72;
       const bannerY = targetHeight - bannerHeight;
@@ -2639,6 +2781,7 @@
             : { text: 'Pending', dayCategory: 'Active Shift' };
           return {
             'S.No.': idx + 1,
+            'Portal': PORTAL_BRAND_NAME,
             'Date': r.date,
             'Staff ID': r.staffId,
             'Staff Name': r.staffName,
@@ -2681,6 +2824,7 @@
 
           return {
             'S.No.': idx + 1,
+            'Portal': PORTAL_BRAND_NAME,
             'Report Period': `${startDate} to ${endDate}`,
             'Staff ID': st.id,
             'Staff Name': st.name,
@@ -2727,7 +2871,7 @@
 
       const { startDate, endDate, label } = getReportDateRange();
       const wb = buildAttendanceWorkbook();
-      const safeFileName = `Kaushal_Attendance_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
+      const safeFileName = `AWF_LKO_SDC_Attendance-2026-27_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
       XLSX.writeFile(wb, safeFileName);
       showToast(`Exported ${safeFileName} (${label})!`, 'success');
     }
@@ -2745,7 +2889,7 @@
         }
       });
       const input = document.getElementById('newStaffId');
-      if (input) input.value = `KRS-${maxNum + 1}`;
+      if (input) input.value = `AWF-${maxNum + 1}`;
     }
 
     function onNewStaffDesignationChange() {
@@ -2941,7 +3085,7 @@
     }
 
     // =========================================================================
-    // FIX 1: ADMIN DESIGNATION MASTER (EDIT ALL 18 PRE-LOADED + ADD / DELETE)
+    // ADMIN DESIGNATION MASTER (EDIT ALL 18 PRE-LOADED + ADD / DELETE)
     // =========================================================================
     function populateDesignationDropdowns() {
       const targetIds = ['newStaffRole', 'editStaffRole'];
@@ -3170,7 +3314,7 @@
       if (!requireAdminPermission()) return;
       openConfirmDialog(
         'Reload 18 Standard Designations',
-        'Restore all 18 standard DDU-GKY / Kaushal Training Centre designations in the Master?',
+        'Restore all 18 standard Training Centre designations in the Master?',
         async () => {
           const existingIds = new Set(designationsList.map(d => d.id));
           for (const d of DEFAULT_DESIGNATIONS) {
@@ -3292,6 +3436,9 @@
     window.closeAdminLoginModal = closeAdminLoginModal;
     window.handleAdminUnlockSubmit = handleAdminUnlockSubmit;
     window.logoutAdminMode = logoutAdminMode;
+    window.handleCustomLogoUpload = handleCustomLogoUpload;
+    window.applyCustomLogoFromUrl = applyCustomLogoFromUrl;
+    window.resetCustomLogo = resetCustomLogo;
     window.handleSavePolicySettings = handleSavePolicySettings;
     window.handleChangeAdminPin = handleChangeAdminPin;
     window.handleSaveGoogleDriveConfig = handleSaveGoogleDriveConfig;
