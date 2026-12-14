@@ -1108,7 +1108,7 @@
           <div class="font-extrabold text-indigo-950">How to Activate Across All Phones &amp; Laptops (3 Steps):</div>
           <p>1. Open <strong class="font-mono">script.google.com</strong> using your <strong>Master Admin Gmail</strong>, create a New Project, paste the code below, and click <strong>Save</strong>.</p>
           <p>2. Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then copy the <strong>Web app URL</strong> (ends with <code class="font-mono">/exec</code>).</p>
-          <p>3. Unlock Admin (<code class="font-mono">1234</code> or your custom PIN), go to <strong>Logo, Shift, PIN &amp; Drive</strong>, paste the <code class="font-mono">/exec</code> URL, and click <strong>Save &amp; Sync URL</strong>.</p>
+          <p>3. In the GitHub <code class="font-mono">index.html</code>, paste the deployed URL into <code class="font-mono">DEFAULT_APPS_SCRIPT_URL</code> near the top of the application script. This makes the same backend default for every phone and PC. Admin Settings URL is retained only as a fallback.</p>
         </div>
 
         <div class="space-y-1.5">
@@ -1135,6 +1135,10 @@
     const PORTAL_BRAND_NAME = 'AWF LKO SDC Attendance-2026-27';
     const DRIVE_FOLDER_NAME = 'AWF_LKO_SDC_Selfies_2026_27';
     const MASTER_SHEET_NAME = 'AWF_LKO_SDC_Master_DB_2026_27';
+
+    // IMPORTANT: Paste the deployed Google Apps Script Web App URL ending in /exec here.
+    // This hard-coded URL is shared by every visitor of the GitHub Pages site.
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxNqWKSIeE1PM2j5JFwVAU5V8Zs2o42W65VvMqmFsqZz8ErpgE-qbO5rK7SBSS24f22/exec';
 
     const APPS_SCRIPT_BACKEND_CODE = `const ROOT_FOLDER_NAME = "${DRIVE_FOLDER_NAME}";
 const DB_SHEET_NAME = "${MASTER_SHEET_NAME}";
@@ -1369,10 +1373,15 @@ function doPost(e) {
     }
 
     function getAppsScriptUrl() {
+      // The hard-coded deployment URL is the source of truth for all devices.
+      // A per-device saved URL is used only until the default URL is configured.
+      const defaultUrl = (DEFAULT_APPS_SCRIPT_URL || '').trim();
+      if (/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(defaultUrl)) return defaultUrl;
+
       const fromPolicy = (centrePolicy.googleClientId || '').trim();
-      if (fromPolicy.startsWith('https://script.google.com/')) return fromPolicy;
+      if (/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(fromPolicy)) return fromPolicy;
       const fromInput = (document.getElementById('cfgGoogleClientId')?.value || '').trim();
-      return fromInput.startsWith('https://script.google.com/') ? fromInput : '';
+      return /^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(fromInput) ? fromInput : '';
     }
 
     function updateMasterSyncPill(statusText, tone = 'amber') {
@@ -1428,7 +1437,7 @@ function doPost(e) {
         return;
       }
       try {
-        const res = await fetch(url, { method: 'GET' });
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Date.now(), { method: 'GET', cache: 'no-store' });
         const data = await res.json();
         if (data && data.ok && data.state) {
           isMasterSyncActive = true;
