@@ -444,6 +444,9 @@
             <button type="button" onclick="exportReportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
               <span>📥</span> Download Excel (.xlsx)
             </button>
+            <button type="button" onclick="shareReportOnWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+              <span>💬</span> WhatsApp Share
+            </button>
           </div>
         </div>
 
@@ -787,8 +790,17 @@
                     Apply URL
                   </button>
                 </div>
+                <p class="text-[11px] text-slate-500">Google Drive mein PNG file par Share → General access → Anyone with the link → Viewer set karein. Phir Drive link paste karein; app use image-preview URL mein convert karega. Private Drive link load nahi hoga.</p>
               </div>
             </div>
+          </div>
+
+          <!-- Editable default shift presets -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+            <div><span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Default Shift Master</span><h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Edit General / Morning / Evening / Night Shift</h3><p class="text-xs text-slate-500 mt-1">Admin yahan default shift templates ke naam, start/end time aur paid working duration badal sakta hai. Save karne par naye staff/designation forms mein updated defaults milenge.</p></div>
+            <div id="shiftPresetEditor" class="space-y-3"></div>
+            <button type="button" onclick="saveShiftPresets()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow">💾 Save Default Shift Templates</button>
+            <p class="text-[11px] text-amber-700 bg-amber-50 rounded-lg p-3">Note: Existing staff ki assigned shift automatically overwrite nahi hogi. Unki shift Edit Staff se badlein. Designation defaults ko matching purane template ke saath update kiya jayega.</p>
           </div>
 
           <!-- Shift Timing, Late Cutoff & Centre Identity Card -->
@@ -1313,6 +1325,14 @@ function doPost(e) {
       graceMinutes: 30,
       fullDayHours: 8,
       halfDayHours: 4,
+      shiftPresets: [
+        { id: 'GENERAL', name: 'General Shift', start: '09:00', end: '17:30', hours: 8 },
+        { id: 'MORNING', name: 'Morning Shift', start: '08:30', end: '17:00', hours: 8 },
+        { id: 'EVENING', name: 'Evening Shift', start: '14:00', end: '22:00', hours: 8 },
+        { id: 'NIGHT', name: 'Night Shift', start: '20:00', end: '08:00', hours: 12 },
+        { id: 'FIELD', name: 'Field / Mobilisation', start: '10:00', end: '18:30', hours: 8 },
+        { id: 'KITCHEN', name: 'Morning Kitchen / HK', start: '06:00', end: '14:30', hours: 8 }
+      ],
       adminPin: '1234',
       googleClientId: ''
     };
@@ -1698,8 +1718,22 @@ function doPost(e) {
     // =========================================================================
     // CUSTOM LOGO SLOT MANAGEMENT
     // =========================================================================
+    function normalizeLogoImageUrl(raw) {
+      if (!raw || raw.startsWith('data:') || raw.startsWith('blob:')) return raw;
+      try {
+        const u = new URL(raw);
+        if (u.hostname.includes('drive.google.com')) {
+          let id = u.searchParams.get('id');
+          if (!id) { const m = u.pathname.match(/\/file\/d\/([^/]+)/); if (m) id = m[1]; }
+          if (id) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w500`;
+        }
+        return raw;
+      } catch (_) { return raw; }
+    }
+
     function renderCustomLogoSlot() {
-      const logoSrc = (centrePolicy.customLogoDataUrl || '').trim();
+      const rawLogoSrc = (centrePolicy.customLogoDataUrl || '').trim();
+      const logoSrc = normalizeLogoImageUrl(rawLogoSrc);
       const headerImg = document.getElementById('headerCustomLogoImg');
       const headerSvg = document.getElementById('headerDefaultLogoSvg');
       const previewImg = document.getElementById('settingsLogoPreviewImg');
@@ -1707,10 +1741,12 @@ function doPost(e) {
       const urlInput = document.getElementById('cfgCustomLogoUrl');
 
       if (logoSrc) {
+        headerImg.onerror = () => { headerImg.classList.add('hidden'); headerSvg.classList.remove('hidden'); showToast('Logo load nahi hua. Drive file ko Anyone with the link – Viewer karein aur direct image link use karein.', 'error'); };
+        previewImg.onerror = () => { previewImg.classList.add('hidden'); previewDefaultText.classList.remove('hidden'); };
         headerImg.src = logoSrc;
+        previewImg.src = logoSrc;
         headerImg.classList.remove('hidden');
         headerSvg.classList.add('hidden');
-        previewImg.src = logoSrc;
         previewImg.classList.remove('hidden');
         previewDefaultText.classList.add('hidden');
         if (urlInput && !logoSrc.startsWith('data:')) {
@@ -1930,6 +1966,65 @@ function doPost(e) {
     // =========================================================================
     // PERSISTENT SHIFT TIMING POLICY & ADMIN PIN UPDATE
     // =========================================================================
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+    function shiftPresetToText(p) { return `${format24To12Hour(p.start)} - ${format24To12Hour(p.end)}`; }
+
+    function renderShiftPresetEditor() {
+      const host = document.getElementById('shiftPresetEditor');
+      if (!host) return;
+      const presets = Array.isArray(centrePolicy.shiftPresets) && centrePolicy.shiftPresets.length ? centrePolicy.shiftPresets : DEFAULT_POLICY.shiftPresets;
+      centrePolicy.shiftPresets = presets.map(p => ({ ...p }));
+      host.innerHTML = presets.map((p, i) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end p-3 rounded-xl border border-slate-200 bg-slate-50" data-shift-preset="${i}">
+          <div class="sm:col-span-3"><label class="block text-[11px] font-bold text-slate-600 mb-1">Shift Name</label><input data-preset-name value="${escapeHtml(p.name)}" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs" /></div>
+          <div class="sm:col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">Start</label><input data-preset-start type="time" value="${p.start}" onchange="autoCalcPresetHours(this)" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" /></div>
+          <div class="sm:col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">End</label><input data-preset-end type="time" value="${p.end}" onchange="autoCalcPresetHours(this)" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" /></div>
+          <div class="sm:col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">Working Hours</label><input data-preset-hours type="number" min="0.25" max="24" step="0.25" value="${Number(p.hours || 8)}" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" /></div>
+          <div class="sm:col-span-3 text-[10px] text-slate-500">${p.id}</div>
+        </div>`).join('');
+      populateShiftPresetSelects();
+    }
+
+    function populateShiftPresetSelects() {
+      const presets = centrePolicy.shiftPresets || DEFAULT_POLICY.shiftPresets;
+      [['newStaffShift'], ['editStaffShift'], ['newDesigShift']].flat().forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        const old = el.value;
+        el.innerHTML = presets.map(p => `<option value="${shiftPresetToText(p)}">${escapeHtml(p.name)} (${shiftPresetToText(p)}) · ${Number(p.hours || 0)}h</option>`).join('');
+        if (old && [...el.options].some(o => o.value === old)) el.value = old;
+      });
+    }
+
+    function autoCalcPresetHours(input) {
+      const row = input.closest('[data-shift-preset]');
+      const start = row?.querySelector('[data-preset-start]')?.value;
+      const end = row?.querySelector('[data-preset-end]')?.value;
+      if (!start || !end) return;
+      const toMin = v => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+      let diff = toMin(end) - toMin(start); if (diff <= 0) diff += 1440;
+      const hours = row.querySelector('[data-preset-hours]'); if (hours) hours.value = (diff / 60).toString();
+    }
+
+    async function saveShiftPresets() {
+      if (!requireAdminPermission()) return;
+      const host = document.getElementById('shiftPresetEditor');
+      const oldPresets = centrePolicy.shiftPresets || DEFAULT_POLICY.shiftPresets;
+      const rows = [...host.querySelectorAll('[data-shift-preset]')];
+      const next = rows.map((row, i) => ({
+        ...oldPresets[i], name: row.querySelector('[data-preset-name]').value.trim(),
+        start: row.querySelector('[data-preset-start]').value, end: row.querySelector('[data-preset-end]').value,
+        hours: Number(row.querySelector('[data-preset-hours]').value)
+      }));
+      if (next.some(p => !p.name || !p.start || !p.end || !(p.hours > 0 && p.hours <= 24))) { showToast('Har shift ka naam, start/end time aur 0–24 ke beech duration bharein.', 'error'); return; }
+      const oldText = oldPresets.map(p => ({ old: shiftPresetToText(p), next: shiftPresetToText(next.find(n => n.id === p.id) || p) }));
+      designationsList = designationsList.map(d => { const match = oldText.find(x => x.old === d.defaultShift); if (!match) return d; const preset = next.find(p => shiftPresetToText(p) === match.next); return { ...d, defaultShift: match.next, shiftStart: preset?.start, shiftEnd: preset?.end, shiftHours: preset?.hours }; });
+      centrePolicy = { ...centrePolicy, shiftPresets: next };
+      saveToLocalCache(); renderShiftPresetEditor(); renderDesignationMaster();
+      await pushToMasterAppsScript({ action: 'SHIFT_PRESETS_UPDATE' }, false);
+      showToast('Default shift templates saved and synced to central portal.', 'success');
+    }
+
     function syncPolicyToUI() {
       const activeName = centrePolicy.centreName || PORTAL_BRAND_NAME;
       document.title = activeName;
@@ -1946,6 +2041,7 @@ function doPost(e) {
       document.getElementById('cfgGoogleClientId').value = centrePolicy.googleClientId || '';
 
       renderCustomLogoSlot();
+      renderShiftPresetEditor();
 
       const cutoffMins = getShiftCutoffMinutes();
       const cutoffH = Math.floor(cutoffMins / 60) % 24;
@@ -2912,6 +3008,28 @@ function doPost(e) {
       const safeFileName = `AWF_LKO_SDC_Attendance-2026-27_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
       XLSX.writeFile(wb, safeFileName);
       showToast(`Exported ${safeFileName} (${label})!`, 'success');
+    }
+
+    async function shareReportOnWhatsApp() {
+      if (typeof XLSX === 'undefined') { showToast('Excel library failed to load.', 'error'); return; }
+      const { startDate, endDate, label } = getReportDateRange();
+      const wb = buildAttendanceWorkbook();
+      const fileName = `AWF_Attendance_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
+      const blob = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([blob], fileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const message = `AWF LKO SDC Attendance Report\nPeriod: ${label} (${startDate} to ${endDate})`;
+      try {
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'Attendance Report', text: message, files: [file] });
+          showToast('WhatsApp/share sheet opened. Select WhatsApp and send the Excel file.', 'success');
+          return;
+        }
+      } catch (err) { if (err.name === 'AbortError') return; }
+      // Desktop browsers generally cannot attach a locally generated file to WhatsApp Web.
+      XLSX.writeFile(wb, fileName);
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(message + '\n\nExcel file downloaded. Please attach it from Downloads.')}`;
+      window.location.href = waUrl;
+      showToast('Excel downloaded. WhatsApp opened; attach the downloaded file manually.', 'info');
     }
 
     // =========================================================================
