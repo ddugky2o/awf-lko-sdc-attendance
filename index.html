@@ -91,16 +91,16 @@
 
       <!-- Status Pills: Google Drive + Admin Lock + Live Clock -->
       <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2">
-        <!-- Google Drive Status & Quick Connect/Backup -->
+        <!-- Centralized Master Drive / Apps Script Sync Control -->
         <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-          <span id="driveStatusPill" class="text-[11px] font-bold text-sky-300 flex items-center gap-1">
-            ☁️ Drive: Standby
+          <span id="driveStatusPill" class="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+            ☁️ Master Sync: Local Cache
           </span>
-          <button type="button" id="btnDriveConnect" onclick="connectGoogleDrive()" class="text-[10px] font-extrabold bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded-lg transition">
-            Connect Drive
+          <button type="button" id="btnDriveConnect" onclick="openAppsScriptSetupModal()" class="text-[10px] font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg transition">
+            Master Drive Setup
           </button>
-          <button type="button" id="btnDriveBackupNow" onclick="backupAllToGoogleDrive()" class="hidden text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg transition">
-            Backup Now
+          <button type="button" id="btnDriveBackupNow" onclick="syncAllToMasterAppsScript(true)" class="text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg transition">
+            Sync Now
           </button>
         </div>
 
@@ -872,23 +872,23 @@
           <!-- Google Drive Auto-Backup Integration Card -->
           <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3.5">
             <div>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Google Drive Cloud Storage</span>
-              <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Auto-Save Selfies &amp; Records to Google Drive</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Connect your Google account to automatically create folder <code class="font-mono text-sky-700 font-bold">AWF_LKO_SDC_Attendance-2026-27</code> and upload stamped selfies + Excel/JSON backups.</p>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Multi-Device Master Google Drive</span>
+              <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Centralized Google Sheet &amp; Selfie Folder</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your deployed <strong>Google Apps Script Web App URL</strong> once. Every phone &amp; laptop will read/write to your single Master Google Sheet and save selfies inside <code class="font-mono text-sky-700 font-bold">AWF_LKO_SDC_Selfies_2026_27</code>.</p>
             </div>
 
             <form onsubmit="handleSaveGoogleDriveConfig(event)" class="space-y-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Google OAuth 2.0 Web Client ID</label>
-                <input type="text" id="cfgGoogleClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-                <p class="text-[10px] text-slate-400 mt-1">Paste your Google Cloud OAuth Client ID (Drive API enabled) &amp; click Connect Drive.</p>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+                <input type="url" id="cfgGoogleClientId" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <p class="text-[10px] text-slate-400 mt-1">Deploy with <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>.</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="submit" id="btnSaveDriveClientId" class="flex-1 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white font-bold text-xs py-2 px-3 rounded-xl transition">
-                  Save Client ID
+                  Save &amp; Sync URL
                 </button>
-                <button type="button" onclick="connectGoogleDrive()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-xl transition">
-                  Connect Google Drive
+                <button type="button" onclick="openAppsScriptSetupModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs py-2 px-3 rounded-xl transition">
+                  Copy Apps Script Code
                 </button>
               </div>
             </form>
@@ -1091,23 +1091,176 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (CENTRALIZED FIRESTORE + GOOGLE DRIVE)  -->
+  <!-- MODAL 6: GOOGLE APPS SCRIPT MASTER BACKEND CODE DRAWER    -->
   <!-- ========================================================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      updateDoc,
-      deleteDoc,
-      onSnapshot,
-      collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <div id="appsScriptModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAppsScriptSetupModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h4 class="text-sm font-extrabold">Master Google Drive &amp; Multi-Device Sync Setup</h4>
+          <p class="text-[11px] text-amber-300">Saves all selfies &amp; attendance to ONE Master Google Sheet + Drive Folder across all devices</p>
+        </div>
+        <button onclick="closeAppsScriptSetupModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">✕</button>
+      </div>
 
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-700">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-1.5">
+          <div class="font-extrabold text-indigo-950">How to Activate Across All Phones &amp; Laptops (3 Steps):</div>
+          <p>1. Open <strong class="font-mono">script.google.com</strong> using your <strong>Master Admin Gmail</strong>, create a New Project, paste the code below, and click <strong>Save</strong>.</p>
+          <p>2. Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then copy the <strong>Web app URL</strong> (ends with <code class="font-mono">/exec</code>).</p>
+          <p>3. Unlock Admin (<code class="font-mono">1234</code> or your custom PIN), go to <strong>Logo, Shift, PIN &amp; Drive</strong>, paste the <code class="font-mono">/exec</code> URL, and click <strong>Save &amp; Sync URL</strong>.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-slate-800">Ready-to-Paste Google Apps Script (<code class="font-mono">Code.gs</code>)</label>
+            <button type="button" onclick="copyAppsScriptCode()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg text-[11px] transition">
+              📋 Copy Apps Script Code
+            </button>
+          </div>
+          <textarea id="appsScriptCodeBlock" readonly rows="12" class="w-full rounded-xl border border-slate-300 bg-slate-950 text-emerald-300 font-mono text-[11px] p-3 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeAppsScriptSetupModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC (MASTER APPS SCRIPT + LOCAL CACHE)      -->
+  <!-- ========================================================= -->
+  <script>
     const PORTAL_BRAND_NAME = 'AWF LKO SDC Attendance-2026-27';
-    const DRIVE_FOLDER_NAME = 'AWF_LKO_SDC_Attendance-2026-27';
+    const DRIVE_FOLDER_NAME = 'AWF_LKO_SDC_Selfies_2026_27';
+    const MASTER_SHEET_NAME = 'AWF_LKO_SDC_Master_DB_2026_27';
+
+    const APPS_SCRIPT_BACKEND_CODE = `const ROOT_FOLDER_NAME = "${DRIVE_FOLDER_NAME}";
+const DB_SHEET_NAME = "${MASTER_SHEET_NAME}";
+
+function getOrCreateRootFolder() {
+  const iter = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
+  if (iter.hasNext()) return iter.next();
+  return DriveApp.createFolder(ROOT_FOLDER_NAME);
+}
+
+function getOrCreateMasterSheet() {
+  const folder = getOrCreateRootFolder();
+  const files = folder.getFilesByName(DB_SHEET_NAME);
+  let ss;
+  if (files.hasNext()) {
+    ss = SpreadsheetApp.open(files.next());
+  } else {
+    ss = SpreadsheetApp.create(DB_SHEET_NAME);
+    const file = DriveApp.getFileById(ss.getId());
+    file.moveTo(folder);
+  }
+  const stateSheet = ss.getSheetByName("PortalState") || ss.insertSheet("PortalState");
+  const logSheet = ss.getSheetByName("AttendanceLogs") || ss.insertSheet("AttendanceLogs");
+  if (logSheet.getLastRow() === 0) {
+    logSheet.appendRow([
+      "RecordID", "Date", "StaffID", "StaffName", "Designation",
+      "CheckInTime", "CheckOutTime", "WorkHours", "DayCategory",
+      "Status", "LateMinutes", "Location", "Remark", "SelfieDriveURL", "UpdatedAt"
+    ]);
+  }
+  return { ss, stateSheet, logSheet, folder };
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  try {
+    const { stateSheet } = getOrCreateMasterSheet();
+    const raw = stateSheet.getRange("A1").getValue();
+    const state = raw ? JSON.parse(raw) : null;
+    return jsonResponse({ ok: true, state });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+function saveSelfieToDrive(folder, dataUrl, fileName) {
+  if (!dataUrl || !dataUrl.startsWith("data:image")) return "";
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0].match(/data:(.*?);base64/);
+  const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+  const bytes = Utilities.base64Decode(parts[1]);
+  const blob = Utilities.newBlob(bytes, mimeType, fileName);
+  const existing = folder.getFilesByName(fileName);
+  while (existing.hasNext()) {
+    existing.next().setTrashed(true);
+  }
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getUrl();
+}
+
+function upsertAttendanceRow(logSheet, rec) {
+  const data = logSheet.getDataRange().getValues();
+  let targetRow = -1;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === String(rec.id)) {
+      targetRow = i + 1;
+      break;
+    }
+  }
+  const rowValues = [
+    rec.id,
+    rec.date,
+    rec.staffId,
+    rec.staffName,
+    rec.role,
+    rec.checkInTime || "",
+    rec.checkOutTime || "",
+    rec.workHours || "-",
+    rec.dayCategory || "",
+    rec.status || "PRESENT",
+    rec.lateMinutes || 0,
+    rec.location || "",
+    rec.remark || "",
+    rec.selfieDriveUrl || "",
+    new Date().toISOString()
+  ];
+  if (targetRow > 0) {
+    logSheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    logSheet.appendRow(rowValues);
+  }
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents || "{}");
+    const { stateSheet, logSheet, folder } = getOrCreateMasterSheet();
+
+    if (payload.action === "PUNCH") {
+      const rec = Object.assign({}, payload.record || {});
+      const imgData = rec.checkOutSelfie || rec.checkInSelfie || "";
+      const tag = payload.punchType === "CHECK_OUT" ? "OUT" : "IN";
+      const fileName = (rec.date || "DATE") + "_" + (rec.staffId || "STAFF") + "_" + tag + ".jpg";
+      const driveUrl = saveSelfieToDrive(folder, imgData, fileName);
+      if (driveUrl) {
+        rec.selfieDriveUrl = driveUrl;
+      }
+      upsertAttendanceRow(logSheet, rec);
+    }
+
+    if (payload.state) {
+      const cleanState = Object.assign({}, payload.state, { lastSyncedAt: new Date().toISOString() });
+      stateSheet.getRange("A1").setValue(JSON.stringify(cleanState));
+    }
+
+    return jsonResponse({ ok: true, syncedAt: new Date().toISOString() });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}`;
 
     // =========================================================================
     // 18 PRE-LOADED TRAINING CENTRE DESIGNATIONS
@@ -1165,21 +1318,14 @@
     // =========================================================================
     // APPLICATION STATE
     // =========================================================================
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let isCloudConnected = false;
-    let appId = typeof __app_id !== 'undefined' ? __app_id : 'awf-lko-sdc-2026-27';
-
     let isAdminUnlocked = false;
     let designationsList = [];
     let staffList = [];
     let attendanceRecords = [];
     let centrePolicy = { ...DEFAULT_POLICY };
 
-    // Google Drive OAuth State
-    let googleDriveAccessToken = null;
-    let googleDriveFolderId = null;
+    let isMasterSyncActive = false;
+    let isSyncInFlight = false;
 
     let currentReportMode = 'DAILY';
     let currentAdminSubTab = 'STAFF';
@@ -1189,7 +1335,7 @@
     let selectedPunchType = 'CHECK_IN';
 
     // =========================================================================
-    // PERSISTENT HYBRID CACHE (CLOUD FIRESTORE + LOCAL STORAGE FALLBACK)
+    // PERSISTENT CACHE + MULTI-DEVICE MASTER APPS SCRIPT SYNC
     // =========================================================================
     function loadFromLocalCache() {
       try {
@@ -1220,6 +1366,202 @@
       } catch (e) {
         console.warn('Local cache quota warning:', e);
       }
+    }
+
+    function getAppsScriptUrl() {
+      const fromPolicy = (centrePolicy.googleClientId || '').trim();
+      if (fromPolicy.startsWith('https://script.google.com/')) return fromPolicy;
+      const fromInput = (document.getElementById('cfgGoogleClientId')?.value || '').trim();
+      return fromInput.startsWith('https://script.google.com/') ? fromInput : '';
+    }
+
+    function updateMasterSyncPill(statusText, tone = 'amber') {
+      const pill = document.getElementById('driveStatusPill');
+      if (!pill) return;
+      const tones = {
+        emerald: 'text-[11px] font-bold text-emerald-300 flex items-center gap-1',
+        amber: 'text-[11px] font-bold text-amber-300 flex items-center gap-1',
+        sky: 'text-[11px] font-bold text-sky-300 flex items-center gap-1'
+      };
+      pill.className = tones[tone] || tones.amber;
+      pill.textContent = statusText;
+    }
+
+    function buildSharedMasterState() {
+      return {
+        centrePolicy,
+        designationsList,
+        staffList,
+        attendanceRecords
+      };
+    }
+
+    function applyRemoteMasterState(remoteState) {
+      if (!remoteState || typeof remoteState !== 'object') return;
+      if (remoteState.centrePolicy) {
+        const currentUrl = (centrePolicy.googleClientId || '').trim();
+        const remoteUrl = (remoteState.centrePolicy.googleClientId || '').trim();
+        centrePolicy = {
+          ...DEFAULT_POLICY,
+          ...remoteState.centrePolicy,
+          googleClientId: remoteUrl || currentUrl
+        };
+      }
+      if (Array.isArray(remoteState.designationsList) && remoteState.designationsList.length > 0) {
+        designationsList = remoteState.designationsList;
+      }
+      if (Array.isArray(remoteState.staffList) && remoteState.staffList.length > 0) {
+        staffList = remoteState.staffList;
+      }
+      if (Array.isArray(remoteState.attendanceRecords)) {
+        attendanceRecords = remoteState.attendanceRecords.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+      }
+      saveToLocalCache();
+      refreshAllUI();
+    }
+
+    async function pullFromMasterAppsScript(silent = true) {
+      const url = getAppsScriptUrl();
+      if (!url) {
+        isMasterSyncActive = false;
+        updateMasterSyncPill('☁️ Master Sync: Local Cache', 'amber');
+        return;
+      }
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.ok && data.state) {
+          isMasterSyncActive = true;
+          applyRemoteMasterState(data.state);
+          updateMasterSyncPill('✅ Master Drive: Live', 'emerald');
+          if (!silent) showToast('Synced latest records from Master Google Sheet!', 'success');
+        }
+      } catch (err) {
+        updateMasterSyncPill('⚠️ Master Sync: Retrying', 'sky');
+        if (!silent) showToast('Could not reach Apps Script URL. Check deployment access.', 'error');
+      }
+    }
+
+    async function pushToMasterAppsScript(extraPayload = {}, notifySuccess = false) {
+      const url = getAppsScriptUrl();
+      if (!url) {
+        updateMasterSyncPill('☁️ Master Sync: Local Cache', 'amber');
+        return false;
+      }
+      if (isSyncInFlight) return false;
+      isSyncInFlight = true;
+      updateMasterSyncPill('🔄 Syncing to Drive...', 'sky');
+
+      try {
+        const bodyData = JSON.stringify({
+          ...extraPayload,
+          state: buildSharedMasterState()
+        });
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyData
+        });
+        isMasterSyncActive = true;
+        updateMasterSyncPill('✅ Master Drive: Live', 'emerald');
+        if (notifySuccess) {
+          showToast(`Synced to Master Google Sheet & folder "${DRIVE_FOLDER_NAME}"!`, 'success');
+        }
+        return true;
+      } catch (err) {
+        updateMasterSyncPill('⚠️ Master Sync: Offline Queue', 'amber');
+        return false;
+      } finally {
+        isSyncInFlight = false;
+      }
+    }
+
+    async function syncAllToMasterAppsScript(showFeedback = true) {
+      const url = getAppsScriptUrl();
+      if (!url) {
+        openAppsScriptSetupModal();
+        showToast('Paste your Google Apps Script Web App URL first to sync across all devices.', 'info');
+        return;
+      }
+      await pushToMasterAppsScript({ action: 'FULL_SYNC' }, showFeedback);
+    }
+
+    function openAppsScriptSetupModal() {
+      const codeArea = document.getElementById('appsScriptCodeBlock');
+      if (codeArea) codeArea.value = APPS_SCRIPT_BACKEND_CODE;
+      document.getElementById('appsScriptModal').classList.remove('hidden');
+    }
+
+    function closeAppsScriptSetupModal() {
+      document.getElementById('appsScriptModal').classList.add('hidden');
+    }
+
+    function copyAppsScriptCode() {
+      const codeArea = document.getElementById('appsScriptCodeBlock');
+      if (!codeArea) return;
+      codeArea.select();
+      document.execCommand('copy');
+      showToast('Google Apps Script code copied to clipboard!', 'success');
+    }
+
+    async function initCentralPortal() {
+      loadFromLocalCache();
+      refreshAllUI();
+
+      const url = getAppsScriptUrl();
+      if (url) {
+        await pullFromMasterAppsScript(true);
+        setInterval(() => {
+          if (!document.hidden && !isSyncInFlight) {
+            pullFromMasterAppsScript(true);
+          }
+        }, 20000);
+      } else {
+        updateMasterSyncPill('☁️ Master Sync: Local Cache', 'amber');
+      }
+    }
+
+    function refreshAllUI() {
+      syncPolicyToUI();
+      populateDesignationDropdowns();
+      populateMarkStaffDropdown();
+      populateReportStaffFilter();
+      renderStaffDirectory();
+      renderDesignationMaster();
+      renderDashboard();
+      renderReportsView();
+    }
+
+    async function persistPolicyChange() {
+      saveToLocalCache();
+      syncPolicyToUI();
+      await pushToMasterAppsScript({ action: 'POLICY_UPDATE' }, false);
+    }
+
+    // =========================================================================
+    // MASTER APPS SCRIPT CONFIG & BACKUP ACTIONS
+    // =========================================================================
+    async function handleSaveGoogleDriveConfig(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const scriptUrl = document.getElementById('cfgGoogleClientId').value.trim();
+      centrePolicy = { ...centrePolicy, googleClientId: scriptUrl };
+      saveToLocalCache();
+      syncPolicyToUI();
+
+      if (scriptUrl) {
+        await pushToMasterAppsScript({ action: 'INIT_SYNC' }, true);
+        setTimeout(() => pullFromMasterAppsScript(true), 1200);
+      } else {
+        updateMasterSyncPill('☁️ Master Sync: Local Cache', 'amber');
+        showToast('Master sync URL cleared.', 'info');
+      }
+    }
+
+    async function backupAllToGoogleDrive() {
+      await syncAllToMasterAppsScript(true);
     }
 
     // =========================================================================
@@ -1373,9 +1715,7 @@
     async function persistPolicyChange() {
       saveToLocalCache();
       syncPolicyToUI();
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
-      }
+      await pushToMasterAppsScript({ action: 'POLICY_UPDATE' }, false);
     }
 
     function handleCustomLogoUpload(event) {
@@ -1431,297 +1771,6 @@
       if (urlInput) urlInput.value = '';
       await persistPolicyChange();
       showToast('Restored default emblem.', 'info');
-    }
-
-    // =========================================================================
-    // FIRESTORE PATH HELPERS & CENTRAL CLOUD SYNC
-    // =========================================================================
-    function getPublicCollectionRef(collectionName) {
-      return collection(db, 'artifacts', appId, 'public', 'data', collectionName);
-    }
-
-    function getPublicDocRef(collectionName, docId) {
-      return doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId);
-    }
-
-    async function initOnlineCloudPortal() {
-      loadFromLocalCache();
-      refreshAllUI();
-
-      try {
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-        if (!firebaseConfig) {
-          updateCloudBadge(false, 'Central Local Storage');
-          return;
-        }
-
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-
-        isCloudConnected = true;
-        updateCloudBadge(true, 'Central Cloud Live');
-        subscribeToRealtimeCollections();
-      } catch (err) {
-        isCloudConnected = false;
-        updateCloudBadge(false, 'Central Local Storage');
-      }
-    }
-
-    function updateCloudBadge(isOnline, labelText) {
-      const badge = document.getElementById('cloudSyncBadge');
-      if (!badge) return;
-      if (isOnline) {
-        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> ${labelText}`;
-      } else {
-        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center gap-1.5';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> ${labelText}`;
-      }
-    }
-
-    function subscribeToRealtimeCollections() {
-      if (!currentUser || !db) return;
-
-      // 1. Policy & Admin PIN Listener
-      onSnapshot(
-        getPublicDocRef('settings', 'centrePolicy'),
-        async (snap) => {
-          if (snap.exists()) {
-            centrePolicy = { ...DEFAULT_POLICY, ...snap.data() };
-          } else {
-            await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
-          }
-          saveToLocalCache();
-          syncPolicyToUI();
-          renderDashboard();
-        },
-        (err) => console.error('Policy sync error:', err)
-      );
-
-      // 2. Designations Master Listener
-      onSnapshot(
-        getPublicCollectionRef('designations'),
-        async (snapshot) => {
-          if (snapshot.empty) {
-            for (const d of designationsList) {
-              await setDoc(getPublicDocRef('designations', d.id), d);
-            }
-            return;
-          }
-          designationsList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          designationsList.sort((a, b) => a.id.localeCompare(b.id));
-          saveToLocalCache();
-          populateDesignationDropdowns();
-          renderDesignationMaster();
-        },
-        (err) => console.error('Designations sync error:', err)
-      );
-
-      // 3. Staff Roster Listener
-      onSnapshot(
-        getPublicCollectionRef('staff'),
-        async (snapshot) => {
-          if (snapshot.empty) {
-            for (const st of staffList) {
-              await setDoc(getPublicDocRef('staff', st.id), st);
-            }
-            return;
-          }
-          staffList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          staffList.sort((a, b) => a.id.localeCompare(b.id));
-          saveToLocalCache();
-          refreshAllUI();
-        },
-        (err) => console.error('Staff sync error:', err)
-      );
-
-      // 4. Centralized Attendance Logs Listener
-      onSnapshot(
-        getPublicCollectionRef('attendance'),
-        (snapshot) => {
-          attendanceRecords = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          attendanceRecords.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-          saveToLocalCache();
-          renderDashboard();
-          renderReportsView();
-          onMarkStaffChange();
-        },
-        (err) => console.error('Attendance sync error:', err)
-      );
-    }
-
-    function refreshAllUI() {
-      syncPolicyToUI();
-      populateDesignationDropdowns();
-      populateMarkStaffDropdown();
-      populateReportStaffFilter();
-      renderStaffDirectory();
-      renderDesignationMaster();
-      renderDashboard();
-      renderReportsView();
-    }
-
-    // =========================================================================
-    // GOOGLE DRIVE AUTO-BACKUP (SELFIES + EXCEL/JSON FOLDER SYNC)
-    // =========================================================================
-    async function handleSaveGoogleDriveConfig(event) {
-      event.preventDefault();
-      if (!requireAdminPermission()) return;
-
-      const clientId = document.getElementById('cfgGoogleClientId').value.trim();
-      centrePolicy = { ...centrePolicy, googleClientId: clientId };
-      await persistPolicyChange();
-      showToast('Google OAuth Client ID saved persistently!', 'success');
-    }
-
-    function connectGoogleDrive() {
-      const clientId = (centrePolicy.googleClientId || document.getElementById('cfgGoogleClientId')?.value || '').trim();
-      if (!clientId) {
-        showToast('Please enter your Google OAuth 2.0 Client ID in Admin Settings first.', 'info');
-        if (isAdminUnlocked) {
-          switchTab('staff');
-          setAdminSubTab('SETTINGS');
-        }
-        return;
-      }
-
-      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-        showToast('Google Identity Services script still loading. Try again in 2 seconds.', 'error');
-        return;
-      }
-
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: async (tokenResponse) => {
-          if (tokenResponse && tokenResponse.access_token) {
-            googleDriveAccessToken = tokenResponse.access_token;
-            document.getElementById('driveStatusPill').innerHTML = '✅ Drive: Connected';
-            document.getElementById('driveStatusPill').className = 'text-[11px] font-bold text-emerald-300 flex items-center gap-1';
-            document.getElementById('btnDriveConnect').classList.add('hidden');
-            document.getElementById('btnDriveBackupNow').classList.remove('hidden');
-            showToast('Google Drive connected! Creating folder...', 'success');
-            await ensureGoogleDriveFolder();
-          }
-        }
-      });
-
-      tokenClient.requestAccessToken({ prompt: 'consent' });
-    }
-
-    async function ensureGoogleDriveFolder() {
-      if (!googleDriveAccessToken) return null;
-      if (googleDriveFolderId) return googleDriveFolderId;
-
-      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${DRIVE_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id,name)`;
-
-      const res = await fetch(searchUrl, {
-        headers: { Authorization: `Bearer ${googleDriveAccessToken}` }
-      });
-      const data = await res.json();
-      if (data.files && data.files.length > 0) {
-        googleDriveFolderId = data.files[0].id;
-        return googleDriveFolderId;
-      }
-
-      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${googleDriveAccessToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: DRIVE_FOLDER_NAME,
-          mimeType: 'application/vnd.google-apps.folder'
-        })
-      });
-      const created = await createRes.json();
-      googleDriveFolderId = created.id;
-      return googleDriveFolderId;
-    }
-
-    async function uploadBlobToGoogleDrive(blob, fileName, mimeType) {
-      if (!googleDriveAccessToken) return false;
-      try {
-        const folderId = await ensureGoogleDriveFolder();
-        const metadata = {
-          name: fileName,
-          mimeType: mimeType,
-          parents: folderId ? [folderId] : []
-        };
-
-        const form = new FormData();
-        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-        form.append('file', blob);
-
-        const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${googleDriveAccessToken}` },
-          body: form
-        });
-        return uploadRes.ok;
-      } catch (e) {
-        console.error('Google Drive upload error:', e);
-        return false;
-      }
-    }
-
-    async function uploadSelfieDataUrlToDrive(dataUrl, fileName) {
-      if (!googleDriveAccessToken || !dataUrl) return;
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
-      await uploadBlobToGoogleDrive(blob, fileName, 'image/jpeg');
-    }
-
-    async function backupAllToGoogleDrive() {
-      if (!googleDriveAccessToken) {
-        connectGoogleDrive();
-        return;
-      }
-
-      showToast(`Uploading attendance workbook & backup to "${DRIVE_FOLDER_NAME}"...`, 'info');
-      const todayStr = getLocalDateString();
-
-      const jsonPayload = JSON.stringify({
-        portal: PORTAL_BRAND_NAME,
-        exportedAt: new Date().toISOString(),
-        centrePolicy: { ...centrePolicy, adminPin: undefined },
-        designationsList,
-        staffList,
-        attendanceRecords
-      }, null, 2);
-
-      const jsonOk = await uploadBlobToGoogleDrive(
-        new Blob([jsonPayload], { type: 'application/json' }),
-        `AWF_LKO_SDC_Backup_${todayStr}.json`,
-        'application/json'
-      );
-
-      let xlsxOk = false;
-      if (typeof XLSX !== 'undefined') {
-        const wb = buildAttendanceWorkbook();
-        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        xlsxOk = await uploadBlobToGoogleDrive(
-          new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-          `AWF_LKO_SDC_Attendance-2026-27_${todayStr}.xlsx`,
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        );
-      }
-
-      if (jsonOk || xlsxOk) {
-        showToast(`Saved to Google Drive folder "${DRIVE_FOLDER_NAME}"!`, 'success');
-      } else {
-        showToast('Google Drive backup failed. Please reconnect Drive.', 'error');
-      }
     }
 
     // =========================================================================
@@ -1913,8 +1962,6 @@
       };
 
       centrePolicy = updatedPolicy;
-      saveToLocalCache();
-      syncPolicyToUI();
 
       // Re-evaluate punctuality on existing attendance logs with the new shift cutoff
       attendanceRecords = attendanceRecords.map(rec => {
@@ -1931,22 +1978,12 @@
         };
       });
       saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('settings', 'centrePolicy'), centrePolicy);
-        for (const rec of attendanceRecords) {
-          await updateDoc(getPublicDocRef('attendance', rec.id), {
-            lateMinutes: rec.lateMinutes,
-            status: rec.status,
-            workHours: rec.workHours,
-            dayCategory: rec.dayCategory
-          });
-        }
-      }
+      syncPolicyToUI();
+      await pushToMasterAppsScript({ action: 'POLICY_AND_RECALC' }, false);
 
       renderDashboard();
       renderReportsView();
-      showToast('Shift Timing, Late Cutoff & Centre Policy saved permanently!', 'success');
+      showToast('Shift Timing, Late Cutoff & Centre Policy saved & synced!', 'success');
     }
 
     async function handleChangeAdminPin(event) {
@@ -2466,14 +2503,7 @@
 
           attendanceRecords = [newRecord, ...attendanceRecords];
           saveToLocalCache();
-
-          if (isCloudConnected && currentUser && db) {
-            await setDoc(getPublicDocRef('attendance', docId), newRecord);
-          }
-
-          if (googleDriveAccessToken) {
-            await uploadSelfieDataUrlToDrive(finalWatermarkedDataUrl, `${todayStr}_${staff.id}_${staff.name.replace(/\s+/g, '_')}_IN.jpg`);
-          }
+          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_IN', record: newRecord }, false);
 
           showToast(
             isLate
@@ -2501,16 +2531,10 @@
             remark: updatedRemark
           };
 
-          attendanceRecords = attendanceRecords.map(r => r.id === docId ? { ...r, ...updates } : r);
+          const mergedRecord = { ...existingToday, ...updates };
+          attendanceRecords = attendanceRecords.map(r => r.id === docId ? mergedRecord : r);
           saveToLocalCache();
-
-          if (isCloudConnected && currentUser && db) {
-            await updateDoc(getPublicDocRef('attendance', docId), updates);
-          }
-
-          if (googleDriveAccessToken) {
-            await uploadSelfieDataUrlToDrive(finalWatermarkedDataUrl, `${todayStr}_${staff.id}_${staff.name.replace(/\s+/g, '_')}_OUT.jpg`);
-          }
+          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_OUT', record: mergedRecord }, false);
 
           showToast(`Check-Out saved for ${staff.name} (${durInfo.text} — ${durInfo.dayCategory})!`, 'success');
         }
@@ -2928,14 +2952,11 @@
 
       staffList = [...staffList, newStaff].sort((a, b) => a.id.localeCompare(b.id));
       saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('staff', idVal), newStaff);
-      }
+      await pushToMasterAppsScript({ action: 'ADD_STAFF', staffId: idVal }, false);
 
       document.getElementById('addStaffForm').reset();
       refreshAllUI();
-      showToast(`${nameVal} (${idVal}) added by Admin and locked from unauthorized deletion!`, 'success');
+      showToast(`${nameVal} (${idVal}) added by Admin and synced to Master!`, 'success');
     }
 
     function openEditStaffModal(staffId) {
@@ -2975,23 +2996,7 @@
         r.staffId === staffId ? { ...r, staffName: newName, role: newRole } : r
       );
       saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await updateDoc(getPublicDocRef('staff', staffId), {
-          name: newName,
-          role: newRole,
-          mobile: newMobile,
-          shift: newShift
-        });
-
-        const matchingLogs = attendanceRecords.filter(r => r.staffId === staffId);
-        for (const log of matchingLogs) {
-          await updateDoc(getPublicDocRef('attendance', log.id), {
-            staffName: newName,
-            role: newRole
-          });
-        }
-      }
+      await pushToMasterAppsScript({ action: 'EDIT_STAFF', staffId }, false);
 
       closeEditStaffModal();
       refreshAllUI();
@@ -3009,9 +3014,7 @@
         async () => {
           staffList = staffList.filter(s => s.id !== staffId);
           saveToLocalCache();
-          if (isCloudConnected && currentUser && db) {
-            await deleteDoc(getPublicDocRef('staff', staffId));
-          }
+          await pushToMasterAppsScript({ action: 'DELETE_STAFF', staffId }, false);
           refreshAllUI();
           showToast(`${staff.name} removed by Centre Admin.`, 'info');
         }
@@ -3160,10 +3163,7 @@
 
       designationsList = [...designationsList, newDesig];
       saveToLocalCache();
-
-      if (isCloudConnected && currentUser && db) {
-        await setDoc(getPublicDocRef('designations', newId), newDesig);
-      }
+      await pushToMasterAppsScript({ action: 'ADD_DESIGNATION', designationId: newId }, false);
 
       document.getElementById('addDesignationForm').reset();
       refreshAllUI();
@@ -3230,25 +3230,7 @@
         }
 
         saveToLocalCache();
-
-        if (isCloudConnected && currentUser && db) {
-          await setDoc(getPublicDocRef('designations', existingId), {
-            id: existingId,
-            title: newTitle,
-            category: newCategory,
-            defaultShift: newShift,
-            note: newNote
-          });
-
-          if (oldTitle !== newTitle) {
-            for (const st of staffList.filter(s => s.role === newTitle)) {
-              await updateDoc(getPublicDocRef('staff', st.id), { role: newTitle });
-            }
-            for (const rec of attendanceRecords.filter(r => r.role === newTitle)) {
-              await updateDoc(getPublicDocRef('attendance', rec.id), { role: newTitle });
-            }
-          }
-        }
+        await pushToMasterAppsScript({ action: 'EDIT_DESIGNATION', designationId: existingId }, false);
 
         refreshAllUI();
         showToast(`Designation "${newTitle}" updated & saved persistently!`, 'success');
@@ -3268,10 +3250,7 @@
 
         designationsList = [...designationsList, newDesig];
         saveToLocalCache();
-
-        if (isCloudConnected && currentUser && db) {
-          await setDoc(getPublicDocRef('designations', newId), newDesig);
-        }
+        await pushToMasterAppsScript({ action: 'CREATE_DESIGNATION', designationId: newId }, false);
 
         refreshAllUI();
         showToast(`Created designation "${newTitle}"!`, 'success');
@@ -3301,9 +3280,7 @@
         async () => {
           designationsList = designationsList.filter(d => d.id !== desigId);
           saveToLocalCache();
-          if (isCloudConnected && currentUser && db) {
-            await deleteDoc(getPublicDocRef('designations', desigId));
-          }
+          await pushToMasterAppsScript({ action: 'DELETE_DESIGNATION', designationId: desigId }, false);
           refreshAllUI();
           showToast(`Removed "${desig.title}" from Master.`, 'info');
         }
@@ -3323,12 +3300,10 @@
             } else {
               designationsList = designationsList.map(item => (item.id === d.id ? { ...d } : item));
             }
-            if (isCloudConnected && currentUser && db) {
-              await setDoc(getPublicDocRef('designations', d.id), d);
-            }
           }
           designationsList.sort((a, b) => a.id.localeCompare(b.id));
           saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'RESET_DESIGNATIONS' }, false);
           refreshAllUI();
           showToast('18 Standard Training Centre Designations synced!', 'success');
         }
@@ -3442,7 +3417,11 @@
     window.handleSavePolicySettings = handleSavePolicySettings;
     window.handleChangeAdminPin = handleChangeAdminPin;
     window.handleSaveGoogleDriveConfig = handleSaveGoogleDriveConfig;
-    window.connectGoogleDrive = connectGoogleDrive;
+    window.connectGoogleDrive = openAppsScriptSetupModal;
+    window.openAppsScriptSetupModal = openAppsScriptSetupModal;
+    window.closeAppsScriptSetupModal = closeAppsScriptSetupModal;
+    window.copyAppsScriptCode = copyAppsScriptCode;
+    window.syncAllToMasterAppsScript = syncAllToMasterAppsScript;
     window.backupAllToGoogleDrive = backupAllToGoogleDrive;
     window.renderDashboard = renderDashboard;
     window.renderDashboardTable = renderDashboardTable;
@@ -3481,7 +3460,7 @@
       startLiveClock();
       initReportDatePickers();
       updateAdminAccessUI();
-      initOnlineCloudPortal();
+      initCentralPortal();
     });
   </script>
 </body>
