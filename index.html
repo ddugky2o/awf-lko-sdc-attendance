@@ -132,7 +132,7 @@
     <nav class="bg-slate-900/95 border-t border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar gap-1.5 py-2">
         <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active-nav flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-indigo-600 text-white shadow-md">
-          <span>📊</span> Attendance & MIS Dashboard
+          <span>📊</span> Kaushal Executive Dashboard
         </button>
         <button onclick="switchTab('mark')" id="nav-mark" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
           <span>🤳</span> Mark Selfie Attendance
@@ -155,7 +155,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- ========================================================= -->
-    <!-- VIEW 1: Attendance & MIS Dashboard                       -->
+    <!-- VIEW 1: KAUSHAL EXECUTIVE DASHBOARD                       -->
     <!-- ========================================================= -->
     <section id="view-dashboard" class="space-y-6">
       <!-- Executive Hero Banner with Multi-Device & Drive Info -->
@@ -874,7 +874,7 @@
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Multi-Device Master Google Drive</span>
               <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Centralized Google Sheet &amp; Selfie Folder</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Default Master Apps Script URL is pre-configured so every phone &amp; laptop reads/writes to your single Master Google Sheet and saves selfies inside <code class="font-mono text-sky-700 font-bold">AWF_LKO_SDC_Selfies_2026_27</code>.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your deployed <strong>Google Apps Script Web App URL</strong> once. Every phone &amp; laptop will read/write to your single Master Google Sheet and save selfies inside <code class="font-mono text-sky-700 font-bold">AWF_LKO_SDC_Selfies_2026_27</code>.</p>
             </div>
 
             <form onsubmit="handleSaveGoogleDriveConfig(event)" class="space-y-3">
@@ -1108,7 +1108,7 @@
           <div class="font-extrabold text-indigo-950">How to Activate Across All Phones &amp; Laptops (3 Steps):</div>
           <p>1. Open <strong class="font-mono">script.google.com</strong> using your <strong>Master Admin Gmail</strong>, create a New Project, paste the code below, and click <strong>Save</strong>.</p>
           <p>2. Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then copy the <strong>Web app URL</strong> (ends with <code class="font-mono">/exec</code>).</p>
-          <p>3. Default <code class="font-mono">/exec</code> URL is already embedded in this portal; use <strong>Logo, Shift, PIN &amp; Drive</strong> only if you ever change your deployment URL.</p>
+          <p>3. Unlock Admin (<code class="font-mono">1234</code> or your custom PIN), go to <strong>Logo, Shift, PIN &amp; Drive</strong>, paste the <code class="font-mono">/exec</code> URL, and click <strong>Save &amp; Sync URL</strong>.</p>
         </div>
 
         <div class="space-y-1.5">
@@ -1135,7 +1135,6 @@
     const PORTAL_BRAND_NAME = 'AWF LKO SDC Attendance-2026-27';
     const DRIVE_FOLDER_NAME = 'AWF_LKO_SDC_Selfies_2026_27';
     const MASTER_SHEET_NAME = 'AWF_LKO_SDC_Master_DB_2026_27';
-    const DEFAULT_APPS_SCRIPT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxNqWKSIeE1PM2j5JFwVAU5V8Zs2o42W65VvMqmFsqZz8ErpgE-qbO5rK7SBSS24f22/exec';
 
     const APPS_SCRIPT_BACKEND_CODE = `const ROOT_FOLDER_NAME = "${DRIVE_FOLDER_NAME}";
 const DB_SHEET_NAME = "${MASTER_SHEET_NAME}";
@@ -1306,7 +1305,7 @@ function doPost(e) {
       fullDayHours: 8,
       halfDayHours: 4,
       adminPin: '1234',
-      googleClientId: DEFAULT_APPS_SCRIPT_EXEC_URL
+      googleClientId: ''
     };
 
     const LS_KEYS = {
@@ -1341,16 +1340,7 @@ function doPost(e) {
     function loadFromLocalCache() {
       try {
         const cachedPolicy = localStorage.getItem(LS_KEYS.POLICY);
-        if (cachedPolicy) {
-          const parsedPolicy = JSON.parse(cachedPolicy);
-          centrePolicy = {
-            ...DEFAULT_POLICY,
-            ...parsedPolicy,
-            googleClientId: (parsedPolicy.googleClientId || '').trim() || DEFAULT_APPS_SCRIPT_EXEC_URL
-          };
-        } else {
-          centrePolicy = { ...DEFAULT_POLICY };
-        }
+        if (cachedPolicy) centrePolicy = { ...DEFAULT_POLICY, ...JSON.parse(cachedPolicy) };
 
         const cachedDesigs = localStorage.getItem(LS_KEYS.DESIGNATIONS);
         designationsList = cachedDesigs ? JSON.parse(cachedDesigs) : [...DEFAULT_DESIGNATIONS];
@@ -1361,7 +1351,6 @@ function doPost(e) {
         const cachedAtt = localStorage.getItem(LS_KEYS.ATTENDANCE);
         attendanceRecords = cachedAtt ? JSON.parse(cachedAtt) : [];
       } catch (e) {
-        centrePolicy = { ...DEFAULT_POLICY };
         designationsList = [...DEFAULT_DESIGNATIONS];
         staffList = [...DEFAULT_STAFF];
         attendanceRecords = [];
@@ -1383,8 +1372,7 @@ function doPost(e) {
       const fromPolicy = (centrePolicy.googleClientId || '').trim();
       if (fromPolicy.startsWith('https://script.google.com/')) return fromPolicy;
       const fromInput = (document.getElementById('cfgGoogleClientId')?.value || '').trim();
-      if (fromInput.startsWith('https://script.google.com/')) return fromInput;
-      return DEFAULT_APPS_SCRIPT_EXEC_URL;
+      return fromInput.startsWith('https://script.google.com/') ? fromInput : '';
     }
 
     function updateMasterSyncPill(statusText, tone = 'amber') {
@@ -1416,7 +1404,7 @@ function doPost(e) {
         centrePolicy = {
           ...DEFAULT_POLICY,
           ...remoteState.centrePolicy,
-          googleClientId: remoteUrl || currentUrl || DEFAULT_APPS_SCRIPT_EXEC_URL
+          googleClientId: remoteUrl || currentUrl
         };
       }
       if (Array.isArray(remoteState.designationsList) && remoteState.designationsList.length > 0) {
@@ -1558,13 +1546,18 @@ function doPost(e) {
       event.preventDefault();
       if (!requireAdminPermission()) return;
 
-      const scriptUrl = document.getElementById('cfgGoogleClientId').value.trim() || DEFAULT_APPS_SCRIPT_EXEC_URL;
+      const scriptUrl = document.getElementById('cfgGoogleClientId').value.trim();
       centrePolicy = { ...centrePolicy, googleClientId: scriptUrl };
       saveToLocalCache();
       syncPolicyToUI();
 
-      await pushToMasterAppsScript({ action: 'INIT_SYNC' }, true);
-      setTimeout(() => pullFromMasterAppsScript(true), 1200);
+      if (scriptUrl) {
+        await pushToMasterAppsScript({ action: 'INIT_SYNC' }, true);
+        setTimeout(() => pullFromMasterAppsScript(true), 1200);
+      } else {
+        updateMasterSyncPill('☁️ Master Sync: Local Cache', 'amber');
+        showToast('Master sync URL cleared.', 'info');
+      }
     }
 
     async function backupAllToGoogleDrive() {
@@ -1719,6 +1712,12 @@ function doPost(e) {
       }
     }
 
+    async function persistPolicyChange() {
+      saveToLocalCache();
+      syncPolicyToUI();
+      await pushToMasterAppsScript({ action: 'POLICY_UPDATE' }, false);
+    }
+
     function handleCustomLogoUpload(event) {
       if (!requireAdminPermission()) {
         event.target.value = '';
@@ -1735,6 +1734,7 @@ function doPost(e) {
       reader.onload = async (e) => {
         const img = new Image();
         img.onload = async () => {
+          // Resize logo cleanly to keep storage lightweight
           const canvas = document.createElement('canvas');
           const maxDim = 160;
           const ratio = Math.min(maxDim / (img.width || 160), maxDim / (img.height || 160), 1);
@@ -1929,7 +1929,7 @@ function doPost(e) {
       document.getElementById('cfgGraceMinutes').value = centrePolicy.graceMinutes ?? 30;
       document.getElementById('cfgFullDayHours').value = centrePolicy.fullDayHours ?? 8;
       document.getElementById('cfgHalfDayHours').value = centrePolicy.halfDayHours ?? 4;
-      document.getElementById('cfgGoogleClientId').value = centrePolicy.googleClientId || DEFAULT_APPS_SCRIPT_EXEC_URL;
+      document.getElementById('cfgGoogleClientId').value = centrePolicy.googleClientId || '';
 
       renderCustomLogoSlot();
 
@@ -1963,6 +1963,7 @@ function doPost(e) {
 
       centrePolicy = updatedPolicy;
 
+      // Re-evaluate punctuality on existing attendance logs with the new shift cutoff
       attendanceRecords = attendanceRecords.map(rec => {
         const newLateMins = calculateLateMinutes(rec.checkInTime);
         const durInfo = rec.checkOutTime
@@ -2217,4 +2218,1250 @@ function doPost(e) {
 
       staffList.forEach(st => {
         const opt = document.createElement('option');
-        opt.value = st.
+        opt.value = st.id;
+        opt.textContent = `${st.name} (${st.id}) — ${st.role}`;
+        select.appendChild(opt);
+      });
+
+      if (prevVal && staffList.some(s => s.id === prevVal)) {
+        select.value = prevVal;
+      }
+      onMarkStaffChange();
+    }
+
+    function onMarkStaffChange() {
+      const staffId = document.getElementById('markStaffSelect').value;
+      const metaBox = document.getElementById('selectedStaffMeta');
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) {
+        metaBox.classList.add('hidden');
+        return;
+      }
+
+      const todayStr = getLocalDateString();
+      const existingToday = attendanceRecords.find(r => r.date === todayStr && r.staffId === staff.id);
+      let todayStatusText = 'Not yet punched in today';
+      if (existingToday) {
+        todayStatusText = existingToday.checkOutTime
+          ? `Checked-In at ${existingToday.checkInTime} • Checked-Out at ${existingToday.checkOutTime} (${existingToday.workHours})`
+          : `Checked-In at ${existingToday.checkInTime} (Check-Out pending)`;
+      }
+
+      metaBox.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span><strong>Shift:</strong> ${staff.shift}</span>
+          <span><strong>Mobile:</strong> +91 ${staff.mobile}</span>
+        </div>
+        <div class="text-indigo-800 font-bold">Status Today: ${todayStatusText}</div>
+      `;
+      metaBox.classList.remove('hidden');
+
+      if (rawCapturedImageElement) {
+        renderTimestampedSelfie(rawCapturedImageElement);
+      }
+    }
+
+    function setPunchType(type) {
+      selectedPunchType = type;
+      const btnIn = document.getElementById('btnPunchIn');
+      const btnOut = document.getElementById('btnPunchOut');
+
+      if (type === 'CHECK_IN') {
+        btnIn.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
+        btnOut.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
+      } else {
+        btnOut.className = 'py-2.5 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
+        btnIn.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
+      }
+
+      if (rawCapturedImageElement) {
+        renderTimestampedSelfie(rawCapturedImageElement);
+      }
+    }
+
+    function detectLiveGPSLocation() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported by your browser.', 'error');
+        return;
+      }
+      showToast('Fetching live GPS coordinates...', 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          document.getElementById('markLocationInput').value = `${centrePolicy.centreCode} (Lat: ${lat}, Lng: ${lng})`;
+          if (rawCapturedImageElement) renderTimestampedSelfie(rawCapturedImageElement);
+          showToast('GPS coordinates locked onto attendance!', 'success');
+        },
+        () => {
+          showToast('Location permission denied. Using Centre Geo-Tag.', 'info');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const video = document.getElementById('cameraVideo');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const captureBtn = document.getElementById('captureSelfieBtn');
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera API unavailable. Please use "Upload Selfie".', 'info');
+          return;
+        }
+        activeMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = activeMediaStream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        captureBtn.classList.remove('hidden');
+        showToast('Live camera ready. Click "Capture Selfie Now".', 'info');
+      } catch (err) {
+        showToast('Webcam unavailable or blocked. Use "Upload Selfie" button.', 'error');
+      }
+    }
+
+    function stopCameraStream() {
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach(track => track.stop());
+        activeMediaStream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const captureBtn = document.getElementById('captureSelfieBtn');
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (captureBtn) captureBtn.classList.add('hidden');
+    }
+
+    function capturePhotoFromVideo() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || !activeMediaStream) return;
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = video.videoWidth || 640;
+      tempCanvas.height = video.videoHeight || 480;
+      const tCtx = tempCanvas.getContext('2d');
+      tCtx.translate(tempCanvas.width, 0);
+      tCtx.scale(-1, 1);
+      tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+      const img = new Image();
+      img.onload = () => {
+        rawCapturedImageElement = img;
+        renderTimestampedSelfie(img);
+        stopCameraStream();
+        showToast('Selfie captured & stamped with live timestamp!', 'success');
+      };
+      img.src = tempCanvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    function handleSelfieFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (JPG, PNG).', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          rawCapturedImageElement = img;
+          renderTimestampedSelfie(img);
+          stopCameraStream();
+          showToast('Selfie uploaded & watermarked with timestamp!', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderTimestampedSelfie(sourceImg) {
+      const canvas = document.getElementById('stampCanvas');
+      const targetWidth = 480;
+      const aspectRatio = sourceImg.naturalHeight && sourceImg.naturalWidth
+        ? sourceImg.naturalHeight / sourceImg.naturalWidth
+        : 0.75;
+      const targetHeight = Math.round(targetWidth * aspectRatio);
+
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+
+      ctx.drawImage(sourceImg, 0, 0, targetWidth, targetHeight);
+
+      const now = new Date();
+      const dateStr = getLocalDateString(now);
+      const timeStr = formatTime12Hour(now);
+      const staffId = document.getElementById('markStaffSelect').value;
+      const staff = staffList.find(s => s.id === staffId) || { name: 'Staff Member', id: 'N/A', role: 'Skill Staff' };
+      const locText = document.getElementById('markLocationInput').value.trim() || centrePolicy.centreCode;
+      const punchLabel = selectedPunchType === 'CHECK_IN' ? 'CHECK-IN' : 'CHECK-OUT';
+
+      ctx.fillStyle = selectedPunchType === 'CHECK_IN' ? 'rgba(5, 150, 105, 0.92)' : 'rgba(225, 29, 72, 0.92)';
+      ctx.fillRect(12, 12, 180, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`AWF LKO ${punchLabel}`, 20, 29);
+
+      const bannerHeight = 72;
+      const bannerY = targetHeight - bannerHeight;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+      ctx.fillRect(0, bannerY, targetWidth, bannerHeight);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${staff.name} (${staff.id}) — ${staff.role}`, 12, bannerY + 20);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`TIMESTAMP: ${dateStr} | ${timeStr}`, 12, bannerY + 40);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px monospace';
+      ctx.fillText(`GEO: ${locText}`, 12, bannerY + 58);
+
+      finalWatermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+      const previewImg = document.getElementById('stampedSelfieImg');
+      const emptyText = document.getElementById('stampedEmptyText');
+      const badge = document.getElementById('stampStatusBadge');
+
+      previewImg.src = finalWatermarkedDataUrl;
+      previewImg.classList.remove('hidden');
+      emptyText.classList.add('hidden');
+      badge.textContent = `Stamped (${timeStr})`;
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+    }
+
+    async function submitAttendanceRecord() {
+      const staffId = document.getElementById('markStaffSelect').value;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) {
+        showToast('Please select a registered staff member.', 'error');
+        return;
+      }
+
+      if (!finalWatermarkedDataUrl) {
+        showToast('Please capture or upload a selfie before saving!', 'error');
+        return;
+      }
+
+      renderTimestampedSelfie(rawCapturedImageElement);
+
+      const now = new Date();
+      const todayStr = getLocalDateString(now);
+      const currentTimeStr = formatTime12Hour(now);
+      const locationVal = document.getElementById('markLocationInput').value.trim() || centrePolicy.centreCode;
+      const remarkVal = document.getElementById('markRemarkInput').value.trim() || 'Verified via Geo-Selfie';
+
+      const docId = `ATT-${todayStr}-${staff.id}`;
+      const existingToday = attendanceRecords.find(r => r.id === docId);
+
+      const btn = document.getElementById('submitAttendanceBtn');
+      btn.disabled = true;
+
+      try {
+        if (selectedPunchType === 'CHECK_IN') {
+          if (existingToday) {
+            showToast(`${staff.name} already Checked-In today at ${existingToday.checkInTime}. Select Check-Out!`, 'error');
+            btn.disabled = false;
+            return;
+          }
+
+          const lateMins = calculateLateMinutes(currentTimeStr);
+          const isLate = lateMins > 0;
+
+          const newRecord = {
+            id: docId,
+            staffId: staff.id,
+            staffName: staff.name,
+            role: staff.role,
+            date: todayStr,
+            checkInTime: currentTimeStr,
+            checkOutTime: null,
+            workHours: '-',
+            dayCategory: 'Active Shift',
+            lateMinutes: lateMins,
+            status: isLate ? 'LATE' : 'PRESENT',
+            location: locationVal,
+            remark: remarkVal,
+            checkInSelfie: finalWatermarkedDataUrl,
+            checkOutSelfie: null,
+            timestampMs: Date.now()
+          };
+
+          attendanceRecords = [newRecord, ...attendanceRecords];
+          saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_IN', record: newRecord }, false);
+
+          showToast(
+            isLate
+              ? `Check-In saved! Marked Late (+${lateMins} mins) at ${currentTimeStr}.`
+              : `On-Time Check-In saved for ${staff.name} at ${currentTimeStr}!`,
+            'success'
+          );
+        } else {
+          if (!existingToday) {
+            showToast(`No Check-In found for ${staff.name} today. Please Check-In first.`, 'error');
+            btn.disabled = false;
+            return;
+          }
+
+          const durInfo = calculateDurationInfo(existingToday.checkInTime, currentTimeStr);
+          const updatedRemark = remarkVal && remarkVal !== 'Verified via Geo-Selfie'
+            ? `${existingToday.remark} | Out: ${remarkVal}`
+            : existingToday.remark;
+
+          const updates = {
+            checkOutTime: currentTimeStr,
+            checkOutSelfie: finalWatermarkedDataUrl,
+            workHours: durInfo.text,
+            dayCategory: durInfo.dayCategory,
+            remark: updatedRemark
+          };
+
+          const mergedRecord = { ...existingToday, ...updates };
+          attendanceRecords = attendanceRecords.map(r => r.id === docId ? mergedRecord : r);
+          saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_OUT', record: mergedRecord }, false);
+
+          showToast(`Check-Out saved for ${staff.name} (${durInfo.text} — ${durInfo.dayCategory})!`, 'success');
+        }
+
+        renderDashboard();
+        renderReportsView();
+
+        rawCapturedImageElement = null;
+        finalWatermarkedDataUrl = null;
+        document.getElementById('stampedSelfieImg').classList.add('hidden');
+        document.getElementById('stampedEmptyText').classList.remove('hidden');
+        document.getElementById('stampStatusBadge').textContent = 'Awaiting Selfie';
+        document.getElementById('stampStatusBadge').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        document.getElementById('markRemarkInput').value = '';
+        document.getElementById('selfieFileInput').value = '';
+      } catch (err) {
+        showToast('Save error: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // DAILY, WEEKLY & MONTHLY REPORTS + EXCEL (.XLSX) EXPORT
+    // =========================================================================
+    function initReportDatePickers() {
+      const today = new Date();
+      document.getElementById('reportDailyDate').value = getLocalDateString(today);
+      document.getElementById('reportWeeklyEndDate').value = getLocalDateString(today);
+      document.getElementById('reportMonthlyPicker').value = getLocalMonthString(today);
+    }
+
+    function populateReportStaffFilter() {
+      const sel = document.getElementById('reportStaffFilter');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">All Staff Members</option>`;
+      staffList.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.id;
+        opt.textContent = `${st.name} (${st.id}) — ${st.role}`;
+        sel.appendChild(opt);
+      });
+      if (prev && [...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function setReportMode(mode) {
+      currentReportMode = mode;
+      ['DAILY', 'WEEKLY', 'MONTHLY'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (m === mode) {
+          btn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition';
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+
+      document.getElementById('filterDailyContainer').classList.toggle('hidden', mode !== 'DAILY');
+      document.getElementById('filterWeeklyContainer').classList.toggle('hidden', mode !== 'WEEKLY');
+      document.getElementById('filterMonthlyContainer').classList.toggle('hidden', mode !== 'MONTHLY');
+
+      renderReportsView();
+    }
+
+    function getReportDateRange() {
+      if (currentReportMode === 'DAILY') {
+        const dStr = document.getElementById('reportDailyDate').value || getLocalDateString();
+        return { startDate: dStr, endDate: dStr, label: `Daily Report (${dStr})` };
+      }
+      if (currentReportMode === 'WEEKLY') {
+        const endStr = document.getElementById('reportWeeklyEndDate').value || getLocalDateString();
+        const endObj = new Date(`${endStr}T00:00:00`);
+        const startObj = new Date(endObj);
+        startObj.setDate(endObj.getDate() - 6);
+        const startStr = getLocalDateString(startObj);
+        return { startDate: startStr, endDate: endStr, label: `Weekly Report (${startStr} to ${endStr})` };
+      }
+      const monthVal = document.getElementById('reportMonthlyPicker').value || getLocalMonthString();
+      const [y, m] = monthVal.split('-').map(Number);
+      const startStr = `${monthVal}-01`;
+      const lastDay = new Date(y, m, 0).getDate();
+      const endStr = `${monthVal}-${String(lastDay).padStart(2, '0')}`;
+      return { startDate: startStr, endDate: endStr, label: `Monthly Report (${monthVal})` };
+    }
+
+    function getFilteredAttendanceRecords() {
+      const { startDate, endDate } = getReportDateRange();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+
+      return attendanceRecords.filter(r => {
+        const inRange = r.date >= startDate && r.date <= endDate;
+        const matchesStaff = staffFilter === 'ALL' || r.staffId === staffFilter;
+        const desigObj = designationsList.find(d => d.title === r.role);
+        const category = desigObj ? desigObj.category : 'Other';
+        const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+        return inRange && matchesStaff && matchesDept;
+      });
+    }
+
+    function renderReportsView() {
+      const { startDate, endDate, label } = getReportDateRange();
+      const filtered = getFilteredAttendanceRecords();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+
+      document.getElementById('reportTableTitle').textContent = label;
+      document.getElementById('reportTableSubtitle').textContent = `Period: ${startDate} → ${endDate}`;
+
+      const presentCount = filtered.filter(r => r.status === 'PRESENT').length;
+      const lateCount = filtered.filter(r => r.status === 'LATE').length;
+      const completedOuts = filtered.filter(r => Boolean(r.checkOutTime)).length;
+      const totalLateMins = filtered.reduce((acc, r) => acc + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+
+      document.getElementById('reportSummaryCards').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Total Punches</div>
+          <div class="text-2xl font-black text-slate-900 mt-1">${filtered.length}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-emerald-600">On-Time Present</div>
+          <div class="text-2xl font-black text-emerald-600 mt-1">${presentCount}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-amber-600">Late Arrivals</div>
+          <div class="text-2xl font-black text-amber-600 mt-1">${lateCount}</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-rose-600">Total Late Mins</div>
+          <div class="text-2xl font-black text-rose-600 mt-1">${totalLateMins}m</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-indigo-600">Completed Shifts</div>
+          <div class="text-2xl font-black text-indigo-600 mt-1">${completedOuts}</div>
+        </div>
+      `;
+
+      const theadRow = document.getElementById('reportTableHeadRow');
+      const tbody = document.getElementById('reportTableBody');
+      tbody.innerHTML = '';
+
+      if (currentReportMode === 'DAILY') {
+        theadRow.innerHTML = `
+          <th class="py-3 px-4 font-bold">Selfie</th>
+          <th class="py-3 px-4 font-bold">Date</th>
+          <th class="py-3 px-4 font-bold">Staff ID &amp; Name</th>
+          <th class="py-3 px-4 font-bold">Designation</th>
+          <th class="py-3 px-4 font-bold">Check-In</th>
+          <th class="py-3 px-4 font-bold">Check-Out</th>
+          <th class="py-3 px-4 font-bold">Working Time</th>
+          <th class="py-3 px-4 font-bold">Punctuality</th>
+        `;
+
+        document.getElementById('reportRowCountBadge').textContent = `${filtered.length} records`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">No attendance records found for ${startDate}.</td></tr>`;
+          return;
+        }
+
+        filtered.forEach(rec => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 transition';
+          const lateMins = rec.lateMinutes ?? calculateLateMinutes(rec.checkInTime);
+          const statusBadge = rec.status === 'LATE'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Late (+${lateMins}m)</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">On-Time</span>`;
+
+          const durInfo = rec.checkOutTime
+            ? calculateDurationInfo(rec.checkInTime, rec.checkOutTime)
+            : { text: '-', dayCategory: 'Pending Out' };
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-4">
+              <button onclick="openSelfieModal('${rec.id}')" class="w-11 h-10 rounded-lg overflow-hidden border border-slate-300">
+                <img src="${rec.checkOutSelfie || rec.checkInSelfie}" alt="${rec.staffName}" class="w-full h-full object-cover" />
+              </button>
+            </td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${rec.date}</td>
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">${rec.staffName}</div>
+              <div class="text-[11px] font-mono text-indigo-600">${rec.staffId}</div>
+            </td>
+            <td class="py-2.5 px-4 text-xs text-slate-700 font-medium">${rec.role}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${rec.checkInTime}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${rec.checkOutTime || '-'}</td>
+            <td class="py-2.5 px-4">
+              <div class="text-xs font-bold text-slate-800">${durInfo.text}</div>
+              <div class="text-[10px] text-slate-500">${durInfo.dayCategory}</div>
+            </td>
+            <td class="py-2.5 px-4">${statusBadge}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } else {
+        theadRow.innerHTML = `
+          <th class="py-3 px-4 font-bold">Staff ID</th>
+          <th class="py-3 px-4 font-bold">Staff Name</th>
+          <th class="py-3 px-4 font-bold">Designation</th>
+          <th class="py-3 px-4 font-bold text-center">On-Time Days</th>
+          <th class="py-3 px-4 font-bold text-center">Late Days (Mins)</th>
+          <th class="py-3 px-4 font-bold text-center">Total Working Hrs</th>
+          <th class="py-3 px-4 font-bold text-right">Attendance %</th>
+        `;
+
+        const targetStaff = staffList.filter(s => {
+          const matchesStaff = staffFilter === 'ALL' || s.id === staffFilter;
+          const desigObj = designationsList.find(d => d.title === s.role);
+          const category = desigObj ? desigObj.category : 'Other';
+          const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+          return matchesStaff && matchesDept;
+        });
+
+        const startObj = new Date(`${startDate}T00:00:00`);
+        const endObj = new Date(`${endDate}T00:00:00`);
+        const totalDaysInWindow = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)) + 1);
+
+        document.getElementById('reportRowCountBadge').textContent = `${targetStaff.length} staff (${totalDaysInWindow} days window)`;
+
+        if (targetStaff.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No staff records available.</td></tr>`;
+          return;
+        }
+
+        targetStaff.forEach(st => {
+          const stRecs = filtered.filter(r => r.staffId === st.id);
+          const pDays = stRecs.filter(r => r.status === 'PRESENT').length;
+          const lDays = stRecs.filter(r => r.status === 'LATE').length;
+          const stLateMins = stRecs.reduce((sum, r) => sum + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+          const stWorkMins = stRecs.reduce((sum, r) => sum + calculateDurationInfo(r.checkInTime, r.checkOutTime).totalMinutes, 0);
+          const totalWorkFormatted = `${Math.floor(stWorkMins / 60)}h ${stWorkMins % 60}m`;
+
+          const totalAtt = pDays + lDays;
+          const pct = Math.min(100, Math.round((totalAtt / totalDaysInWindow) * 100));
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 transition';
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-600">${st.id}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 text-xs sm:text-sm">${st.name}</td>
+            <td class="py-3 px-4 text-xs text-slate-700 font-medium">${st.role}</td>
+            <td class="py-3 px-4 text-center font-bold text-emerald-700 text-xs">${pDays}</td>
+            <td class="py-3 px-4 text-center font-bold text-amber-700 text-xs">${lDays} <span class="text-[10px] font-normal text-slate-500">(${stLateMins}m)</span></td>
+            <td class="py-3 px-4 text-center font-mono font-bold text-slate-800 text-xs">${totalWorkFormatted}</td>
+            <td class="py-3 px-4 text-right">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pct >= 75 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${pct}%</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function buildAttendanceWorkbook() {
+      const { startDate, endDate } = getReportDateRange();
+      const filtered = getFilteredAttendanceRecords();
+      const staffFilter = document.getElementById('reportStaffFilter').value;
+      const deptFilter = document.getElementById('reportDeptFilter')?.value || 'ALL';
+      const wb = XLSX.utils.book_new();
+
+      if (currentReportMode === 'DAILY') {
+        const sheetRows = filtered.map((r, idx) => {
+          const lateMins = r.lateMinutes ?? calculateLateMinutes(r.checkInTime);
+          const durInfo = r.checkOutTime
+            ? calculateDurationInfo(r.checkInTime, r.checkOutTime)
+            : { text: 'Pending', dayCategory: 'Active Shift' };
+          return {
+            'S.No.': idx + 1,
+            'Portal': PORTAL_BRAND_NAME,
+            'Date': r.date,
+            'Staff ID': r.staffId,
+            'Staff Name': r.staffName,
+            'Designation': r.role,
+            'Check-In Time': r.checkInTime,
+            'Check-Out Time': r.checkOutTime || 'Pending',
+            'Working Duration': durInfo.text,
+            'Shift Classification': durInfo.dayCategory,
+            'Punctuality Status': r.status,
+            'Late By (Minutes)': lateMins,
+            'Geo Location': r.location,
+            'Remarks': r.remark || '',
+            'Selfie Proof': r.checkInSelfie ? 'VERIFIED' : 'NO'
+          };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(sheetRows.length ? sheetRows : [{ Info: `No attendance logs for ${startDate}` }]);
+        XLSX.utils.book_append_sheet(wb, ws, 'Daily Attendance');
+      } else {
+        const targetStaff = staffList.filter(s => {
+          const matchesStaff = staffFilter === 'ALL' || s.id === staffFilter;
+          const desigObj = designationsList.find(d => d.title === s.role);
+          const category = desigObj ? desigObj.category : 'Other';
+          const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+          return matchesStaff && matchesDept;
+        });
+
+        const startObj = new Date(`${startDate}T00:00:00`);
+        const endObj = new Date(`${endDate}T00:00:00`);
+        const totalDaysInWindow = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)) + 1);
+
+        const summaryRows = targetStaff.map((st, idx) => {
+          const stRecs = filtered.filter(r => r.staffId === st.id);
+          const pDays = stRecs.filter(r => r.status === 'PRESENT').length;
+          const lDays = stRecs.filter(r => r.status === 'LATE').length;
+          const stLateMins = stRecs.reduce((sum, r) => sum + (r.lateMinutes ?? calculateLateMinutes(r.checkInTime)), 0);
+          const stWorkMins = stRecs.reduce((sum, r) => sum + calculateDurationInfo(r.checkInTime, r.checkOutTime).totalMinutes, 0);
+          const totalAtt = pDays + lDays;
+          const pct = Math.min(100, Math.round((totalAtt / totalDaysInWindow) * 100));
+
+          return {
+            'S.No.': idx + 1,
+            'Portal': PORTAL_BRAND_NAME,
+            'Report Period': `${startDate} to ${endDate}`,
+            'Staff ID': st.id,
+            'Staff Name': st.name,
+            'Designation': st.role,
+            'Assigned Shift': st.shift,
+            'Window Days': totalDaysInWindow,
+            'On-Time Days': pDays,
+            'Late Days': lDays,
+            'Total Late Minutes': stLateMins,
+            'Total Working Hours': `${Math.floor(stWorkMins / 60)}h ${stWorkMins % 60}m`,
+            'Total Attended Days': totalAtt,
+            'Attendance %': `${pct}%`
+          };
+        });
+
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        XLSX.utils.book_append_sheet(wb, wsSummary, `${currentReportMode} Summary`);
+
+        const detailRows = filtered.map((r, idx) => ({
+          'S.No.': idx + 1,
+          'Date': r.date,
+          'Staff ID': r.staffId,
+          'Staff Name': r.staffName,
+          'Designation': r.role,
+          'Check-In Time': r.checkInTime,
+          'Check-Out Time': r.checkOutTime || 'Pending',
+          'Working Hours': r.workHours,
+          'Late Minutes': r.lateMinutes ?? calculateLateMinutes(r.checkInTime),
+          'Status': r.status,
+          'Location': r.location
+        }));
+        const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Detailed Punch Logs');
+      }
+
+      return wb;
+    }
+
+    function exportReportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      const { startDate, endDate, label } = getReportDateRange();
+      const wb = buildAttendanceWorkbook();
+      const safeFileName = `AWF_LKO_SDC_Attendance-2026-27_${currentReportMode}_${startDate}_to_${endDate}.xlsx`;
+      XLSX.writeFile(wb, safeFileName);
+      showToast(`Exported ${safeFileName} (${label})!`, 'success');
+    }
+
+    // =========================================================================
+    // ADMIN-PROTECTED STAFF MANAGEMENT (ADD, EDIT DESIGNATION, DELETE)
+    // =========================================================================
+    function suggestNextStaffId() {
+      let maxNum = 100;
+      staffList.forEach(s => {
+        const match = s.id.match(/(\d+)$/);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      const input = document.getElementById('newStaffId');
+      if (input) input.value = `AWF-${maxNum + 1}`;
+    }
+
+    function onNewStaffDesignationChange() {
+      const selectedTitle = document.getElementById('newStaffRole').value;
+      const desigObj = designationsList.find(d => d.title === selectedTitle);
+      if (desigObj && desigObj.defaultShift) {
+        document.getElementById('newStaffShift').value = desigObj.defaultShift;
+      }
+    }
+
+    async function handleAddStaff(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const idVal = document.getElementById('newStaffId').value.trim().toUpperCase();
+      const nameVal = document.getElementById('newStaffName').value.trim();
+      const roleVal = document.getElementById('newStaffRole').value;
+      const mobileVal = document.getElementById('newStaffMobile').value.trim();
+      const shiftVal = document.getElementById('newStaffShift').value;
+
+      if (!idVal || !nameVal || !roleVal) return;
+
+      if (staffList.some(s => s.id.toUpperCase() === idVal)) {
+        showToast(`Staff ID "${idVal}" already exists! Use a unique ID.`, 'error');
+        return;
+      }
+
+      const newStaff = {
+        id: idVal,
+        name: nameVal,
+        role: roleVal,
+        mobile: mobileVal,
+        shift: shiftVal,
+        addedByAdmin: true
+      };
+
+      staffList = [...staffList, newStaff].sort((a, b) => a.id.localeCompare(b.id));
+      saveToLocalCache();
+      await pushToMasterAppsScript({ action: 'ADD_STAFF', staffId: idVal }, false);
+
+      document.getElementById('addStaffForm').reset();
+      refreshAllUI();
+      showToast(`${nameVal} (${idVal}) added by Admin and synced to Master!`, 'success');
+    }
+
+    function openEditStaffModal(staffId) {
+      if (!requireAdminPermission()) return;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) return;
+
+      populateDesignationDropdowns();
+      document.getElementById('editStaffIdHidden').value = staff.id;
+      document.getElementById('editStaffSubtitle').textContent = `Staff ID: ${staff.id} (Admin Protected)`;
+      document.getElementById('editStaffName').value = staff.name;
+      document.getElementById('editStaffRole').value = staff.role;
+      document.getElementById('editStaffMobile').value = staff.mobile;
+      document.getElementById('editStaffShift').value = staff.shift;
+
+      document.getElementById('editStaffModal').classList.remove('hidden');
+    }
+
+    function closeEditStaffModal() {
+      document.getElementById('editStaffModal').classList.add('hidden');
+    }
+
+    async function handleSaveEditedStaff(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const staffId = document.getElementById('editStaffIdHidden').value;
+      const newName = document.getElementById('editStaffName').value.trim();
+      const newRole = document.getElementById('editStaffRole').value;
+      const newMobile = document.getElementById('editStaffMobile').value.trim();
+      const newShift = document.getElementById('editStaffShift').value;
+
+      staffList = staffList.map(s =>
+        s.id === staffId ? { ...s, name: newName, role: newRole, mobile: newMobile, shift: newShift } : s
+      );
+      attendanceRecords = attendanceRecords.map(r =>
+        r.staffId === staffId ? { ...r, staffName: newName, role: newRole } : r
+      );
+      saveToLocalCache();
+      await pushToMasterAppsScript({ action: 'EDIT_STAFF', staffId }, false);
+
+      closeEditStaffModal();
+      refreshAllUI();
+      showToast(`Updated ${newName} (${newRole}) across portal!`, 'success');
+    }
+
+    function confirmRemoveStaff(staffId) {
+      if (!requireAdminPermission()) return;
+      const staff = staffList.find(s => s.id === staffId);
+      if (!staff) return;
+
+      openConfirmDialog(
+        'Remove Staff Member (Admin Only)',
+        `Are you sure you want to permanently remove ${staff.name} (${staff.id}) from the active centre roster?`,
+        async () => {
+          staffList = staffList.filter(s => s.id !== staffId);
+          saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'DELETE_STAFF', staffId }, false);
+          refreshAllUI();
+          showToast(`${staff.name} removed by Centre Admin.`, 'info');
+        }
+      );
+    }
+
+    function renderStaffDirectory() {
+      const tbody = document.getElementById('staffDirectoryTableBody');
+      if (!tbody) return;
+      const searchQuery = (document.getElementById('staffSearchInput')?.value || '').trim().toLowerCase();
+      const deptFilter = document.getElementById('staffDeptFilter')?.value || 'ALL';
+
+      document.getElementById('badgeStaffCount').textContent = staffList.length;
+      suggestNextStaffId();
+
+      const filteredStaff = staffList.filter(st => {
+        const desigObj = designationsList.find(d => d.title === st.role);
+        const category = desigObj ? desigObj.category : 'Other';
+        const matchesDept = deptFilter === 'ALL' || category === deptFilter;
+        const matchesQuery =
+          st.name.toLowerCase().includes(searchQuery) ||
+          st.id.toLowerCase().includes(searchQuery) ||
+          st.role.toLowerCase().includes(searchQuery);
+        return matchesDept && matchesQuery;
+      });
+
+      tbody.innerHTML = '';
+      if (filteredStaff.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No staff found matching filters.</td></tr>`;
+        return;
+      }
+
+      filteredStaff.forEach(st => {
+        const desigObj = designationsList.find(d => d.title === st.role);
+        const category = desigObj ? desigObj.category : 'Training Centre';
+
+        const actionCellHtml = isAdminUnlocked
+          ? `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openEditStaffModal('${st.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition">
+                Edit Role
+              </button>
+              <button onclick="confirmRemoveStaff('${st.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg border border-rose-200 transition">
+                Remove
+              </button>
+            </div>
+          `
+          : `
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200" title="Protected by Centre Admin">
+              🔒 Admin Protected
+            </span>
+          `;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-600">${st.id}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${st.name}</div>
+            <div class="text-[11px] text-slate-500">+91 ${st.mobile}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">${st.role}</span>
+            <div class="text-[10px] text-slate-400 mt-0.5">${category}</div>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600">${st.shift}</td>
+          <td class="py-3 px-4 text-right">${actionCellHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // ADMIN DESIGNATION MASTER (EDIT ALL 18 PRE-LOADED + ADD / DELETE)
+    // =========================================================================
+    function populateDesignationDropdowns() {
+      const targetIds = ['newStaffRole', 'editStaffRole'];
+      const categories = [
+        'Management & Leadership',
+        'Training & Academics',
+        'MIS, Mobilisation & Placement',
+        'Hostel & Security',
+        'Kitchen & Housekeeping',
+        'Admin & Accounts'
+      ];
+
+      targetIds.forEach(selectId => {
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        const currentVal = sel.value;
+        sel.innerHTML = '';
+
+        categories.forEach(cat => {
+          const items = designationsList.filter(d => d.category === cat);
+          if (items.length > 0) {
+            const optGroup = document.createElement('optgroup');
+            optGroup.label = cat;
+            items.forEach(d => {
+              const opt = document.createElement('option');
+              opt.value = d.title;
+              opt.textContent = d.title;
+              optGroup.appendChild(opt);
+            });
+            sel.appendChild(optGroup);
+          }
+        });
+
+        const otherItems = designationsList.filter(d => !categories.includes(d.category));
+        otherItems.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.title;
+          opt.textContent = d.title;
+          sel.appendChild(opt);
+        });
+
+        if (currentVal && designationsList.some(d => d.title === currentVal)) {
+          sel.value = currentVal;
+        }
+      });
+    }
+
+    async function handleAddDesignation(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const titleVal = document.getElementById('newDesigTitle').value.trim();
+      const categoryVal = document.getElementById('newDesigCategory').value;
+      const shiftVal = document.getElementById('newDesigShift').value;
+      const noteVal = document.getElementById('newDesigNote').value.trim() || 'Training Centre Role';
+
+      if (!titleVal) return;
+
+      if (designationsList.some(d => d.title.toLowerCase() === titleVal.toLowerCase())) {
+        showToast(`Designation "${titleVal}" already exists in Master!`, 'error');
+        return;
+      }
+
+      const newId = `DES-${Date.now().toString().slice(-5)}`;
+      const newDesig = {
+        id: newId,
+        title: titleVal,
+        category: categoryVal,
+        defaultShift: shiftVal,
+        note: noteVal
+      };
+
+      designationsList = [...designationsList, newDesig];
+      saveToLocalCache();
+      await pushToMasterAppsScript({ action: 'ADD_DESIGNATION', designationId: newId }, false);
+
+      document.getElementById('addDesignationForm').reset();
+      refreshAllUI();
+      showToast(`Added "${titleVal}" to Designation Master!`, 'success');
+    }
+
+    function openQuickAddDesignationModal(targetSelectId) {
+      if (!requireAdminPermission()) return;
+      document.getElementById('designationModalTitle').textContent = 'Add New Designation';
+      document.getElementById('desigModalIdHidden').value = '';
+      document.getElementById('desigModalTargetSelectHidden').value = targetSelectId || '';
+      document.getElementById('desigModalTitleInput').value = '';
+      document.getElementById('desigModalCategoryInput').value = 'Training & Academics';
+      document.getElementById('desigModalShiftInput').value = '09:00 AM - 05:30 PM';
+      document.getElementById('desigModalNoteInput').value = '';
+      document.getElementById('designationModal').classList.remove('hidden');
+    }
+
+    function openEditDesignationModal(desigId) {
+      if (!requireAdminPermission()) return;
+      const desig = designationsList.find(d => d.id === desigId);
+      if (!desig) return;
+
+      document.getElementById('designationModalTitle').textContent = `Edit Designation (${desig.id})`;
+      document.getElementById('desigModalIdHidden').value = desig.id;
+      document.getElementById('desigModalTargetSelectHidden').value = '';
+      document.getElementById('desigModalTitleInput').value = desig.title;
+      document.getElementById('desigModalCategoryInput').value = desig.category;
+      document.getElementById('desigModalShiftInput').value = desig.defaultShift;
+      document.getElementById('desigModalNoteInput').value = desig.note || '';
+      document.getElementById('designationModal').classList.remove('hidden');
+    }
+
+    function closeDesignationModal() {
+      document.getElementById('designationModal').classList.add('hidden');
+    }
+
+    async function handleSaveDesignationModal(event) {
+      event.preventDefault();
+      if (!requireAdminPermission()) return;
+
+      const existingId = document.getElementById('desigModalIdHidden').value;
+      const targetSelectId = document.getElementById('desigModalTargetSelectHidden').value;
+      const newTitle = document.getElementById('desigModalTitleInput').value.trim();
+      const newCategory = document.getElementById('desigModalCategoryInput').value;
+      const newShift = document.getElementById('desigModalShiftInput').value;
+      const newNote = document.getElementById('desigModalNoteInput').value.trim() || 'Training Centre Role';
+
+      if (!newTitle) return;
+
+      if (existingId) {
+        const oldDesig = designationsList.find(d => d.id === existingId);
+        const oldTitle = oldDesig ? oldDesig.title : newTitle;
+
+        designationsList = designationsList.map(d =>
+          d.id === existingId
+            ? { ...d, title: newTitle, category: newCategory, defaultShift: newShift, note: newNote }
+            : d
+        );
+
+        if (oldTitle !== newTitle) {
+          staffList = staffList.map(s => (s.role === oldTitle ? { ...s, role: newTitle } : s));
+          attendanceRecords = attendanceRecords.map(r => (r.role === oldTitle ? { ...r, role: newTitle } : r));
+        }
+
+        saveToLocalCache();
+        await pushToMasterAppsScript({ action: 'EDIT_DESIGNATION', designationId: existingId }, false);
+
+        refreshAllUI();
+        showToast(`Designation "${newTitle}" updated & saved persistently!`, 'success');
+      } else {
+        if (designationsList.some(d => d.title.toLowerCase() === newTitle.toLowerCase())) {
+          showToast(`Designation "${newTitle}" already exists!`, 'error');
+          return;
+        }
+        const newId = `DES-${Date.now().toString().slice(-5)}`;
+        const newDesig = {
+          id: newId,
+          title: newTitle,
+          category: newCategory,
+          defaultShift: newShift,
+          note: newNote
+        };
+
+        designationsList = [...designationsList, newDesig];
+        saveToLocalCache();
+        await pushToMasterAppsScript({ action: 'CREATE_DESIGNATION', designationId: newId }, false);
+
+        refreshAllUI();
+        showToast(`Created designation "${newTitle}"!`, 'success');
+        if (targetSelectId) {
+          const sel = document.getElementById(targetSelectId);
+          if (sel) sel.value = newTitle;
+        }
+      }
+
+      closeDesignationModal();
+    }
+
+    function confirmDeleteDesignation(desigId) {
+      if (!requireAdminPermission()) return;
+      const desig = designationsList.find(d => d.id === desigId);
+      if (!desig) return;
+
+      const assignedCount = staffList.filter(s => s.role === desig.title).length;
+      if (assignedCount > 0) {
+        showToast(`Cannot delete "${desig.title}" while ${assignedCount} staff are assigned to it.`, 'error');
+        return;
+      }
+
+      openConfirmDialog(
+        'Delete Designation (Admin Only)',
+        `Delete "${desig.title}" from the Designation Master?`,
+        async () => {
+          designationsList = designationsList.filter(d => d.id !== desigId);
+          saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'DELETE_DESIGNATION', designationId: desigId }, false);
+          refreshAllUI();
+          showToast(`Removed "${desig.title}" from Master.`, 'info');
+        }
+      );
+    }
+
+    function confirmResetDesignations() {
+      if (!requireAdminPermission()) return;
+      openConfirmDialog(
+        'Reload 18 Standard Designations',
+        'Restore all 18 standard Training Centre designations in the Master?',
+        async () => {
+          const existingIds = new Set(designationsList.map(d => d.id));
+          for (const d of DEFAULT_DESIGNATIONS) {
+            if (!existingIds.has(d.id)) {
+              designationsList.push({ ...d });
+            } else {
+              designationsList = designationsList.map(item => (item.id === d.id ? { ...d } : item));
+            }
+          }
+          designationsList.sort((a, b) => a.id.localeCompare(b.id));
+          saveToLocalCache();
+          await pushToMasterAppsScript({ action: 'RESET_DESIGNATIONS' }, false);
+          refreshAllUI();
+          showToast('18 Standard Training Centre Designations synced!', 'success');
+        }
+      );
+    }
+
+    function renderDesignationMaster() {
+      const tbody = document.getElementById('designationMasterTableBody');
+      if (!tbody) return;
+      const catFilter = document.getElementById('desigCategoryFilter')?.value || 'ALL';
+      const searchQ = (document.getElementById('desigSearchInput')?.value || '').trim().toLowerCase();
+
+      document.getElementById('badgeDesignationCount').textContent = designationsList.length;
+
+      const filtered = designationsList.filter(d => {
+        const matchCat = catFilter === 'ALL' || d.category === catFilter;
+        const matchSearch =
+          d.title.toLowerCase().includes(searchQ) ||
+          d.category.toLowerCase().includes(searchQ) ||
+          (d.note || '').toLowerCase().includes(searchQ);
+        return matchCat && matchSearch;
+      });
+
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No designations match your filter.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(d => {
+        const assignedCount = staffList.filter(s => s.role === d.title).length;
+        const actionButtons = isAdminUnlocked
+          ? `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openEditDesignationModal('${d.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition">
+                Edit
+              </button>
+              <button onclick="confirmDeleteDesignation('${d.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg border border-rose-200 transition">
+                Delete
+              </button>
+            </div>
+          `
+          : `
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+              🔒 Admin Only
+            </span>
+          `;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${d.title}</div>
+            <div class="text-[11px] text-slate-500">${d.note || ''}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${d.category}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-mono text-slate-600">${d.defaultShift}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${assignedCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${assignedCount}</span>
+          </td>
+          <td class="py-3 px-4 text-right">${actionButtons}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // MODALS (SELFIE LIGHTBOX & CONFIRMATION DIALOG)
+    // =========================================================================
+    function openSelfieModal(recordId) {
+      const rec = attendanceRecords.find(r => r.id === recordId);
+      if (!rec) return;
+      document.getElementById('modalSelfieTitle').textContent = `${rec.staffName} (${rec.staffId}) — ${rec.role}`;
+      document.getElementById('modalSelfieSubtitle').textContent = `Date: ${rec.date} | In: ${rec.checkInTime} | Out: ${rec.checkOutTime || 'Pending'}`;
+      document.getElementById('modalSelfieImage').src = rec.checkOutSelfie || rec.checkInSelfie;
+      document.getElementById('modalSelfieMeta').textContent = `Geo-Tag: ${rec.location} • ${rec.remark || ''}`;
+      document.getElementById('selfieModal').classList.remove('hidden');
+    }
+
+    function closeSelfieModal() {
+      document.getElementById('selfieModal').classList.add('hidden');
+    }
+
+    function openConfirmDialog(title, message, onConfirmCallback) {
+      document.getElementById('confirmDialogTitle').textContent = title;
+      document.getElementById('confirmDialogMessage').textContent = message;
+      const actionBtn = document.getElementById('confirmDialogActionBtn');
+      actionBtn.onclick = async () => {
+        closeConfirmDialog();
+        if (typeof onConfirmCallback === 'function') await onConfirmCallback();
+      };
+      document.getElementById('confirmDialogModal').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('confirmDialogModal').classList.add('hidden');
+    }
+
+    // Expose functions globally for inline HTML handlers
+    window.switchTab = switchTab;
+    window.setAdminSubTab = setAdminSubTab;
+    window.openAdminLoginModal = openAdminLoginModal;
+    window.closeAdminLoginModal = closeAdminLoginModal;
+    window.handleAdminUnlockSubmit = handleAdminUnlockSubmit;
+    window.logoutAdminMode = logoutAdminMode;
+    window.handleCustomLogoUpload = handleCustomLogoUpload;
+    window.applyCustomLogoFromUrl = applyCustomLogoFromUrl;
+    window.resetCustomLogo = resetCustomLogo;
+    window.handleSavePolicySettings = handleSavePolicySettings;
+    window.handleChangeAdminPin = handleChangeAdminPin;
+    window.handleSaveGoogleDriveConfig = handleSaveGoogleDriveConfig;
+    window.connectGoogleDrive = openAppsScriptSetupModal;
+    window.openAppsScriptSetupModal = openAppsScriptSetupModal;
+    window.closeAppsScriptSetupModal = closeAppsScriptSetupModal;
+    window.copyAppsScriptCode = copyAppsScriptCode;
+    window.syncAllToMasterAppsScript = syncAllToMasterAppsScript;
+    window.backupAllToGoogleDrive = backupAllToGoogleDrive;
+    window.renderDashboard = renderDashboard;
+    window.renderDashboardTable = renderDashboardTable;
+    window.prepareQuickPunch = prepareQuickPunch;
+    window.onMarkStaffChange = onMarkStaffChange;
+    window.setPunchType = setPunchType;
+    window.detectLiveGPSLocation = detectLiveGPSLocation;
+    window.startCameraStream = startCameraStream;
+    window.capturePhotoFromVideo = capturePhotoFromVideo;
+    window.handleSelfieFileUpload = handleSelfieFileUpload;
+    window.submitAttendanceRecord = submitAttendanceRecord;
+    window.setReportMode = setReportMode;
+    window.renderReportsView = renderReportsView;
+    window.exportReportToExcel = exportReportToExcel;
+    window.onNewStaffDesignationChange = onNewStaffDesignationChange;
+    window.handleAddStaff = handleAddStaff;
+    window.openEditStaffModal = openEditStaffModal;
+    window.closeEditStaffModal = closeEditStaffModal;
+    window.handleSaveEditedStaff = handleSaveEditedStaff;
+    window.confirmRemoveStaff = confirmRemoveStaff;
+    window.renderStaffDirectory = renderStaffDirectory;
+    window.handleAddDesignation = handleAddDesignation;
+    window.openQuickAddDesignationModal = openQuickAddDesignationModal;
+    window.openEditDesignationModal = openEditDesignationModal;
+    window.closeDesignationModal = closeDesignationModal;
+    window.handleSaveDesignationModal = handleSaveDesignationModal;
+    window.confirmDeleteDesignation = confirmDeleteDesignation;
+    window.confirmResetDesignations = confirmResetDesignations;
+    window.renderDesignationMaster = renderDesignationMaster;
+    window.openSelfieModal = openSelfieModal;
+    window.closeSelfieModal = closeSelfieModal;
+    window.closeConfirmDialog = closeConfirmDialog;
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      startLiveClock();
+      initReportDatePickers();
+      updateAdminAccessUI();
+      initCentralPortal();
+    });
+  </script>
+</body>
+</html>
