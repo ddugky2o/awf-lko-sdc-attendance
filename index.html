@@ -1065,16 +1065,21 @@
           </select>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Default Shift Timing</label>
-          <select id="desigModalShiftInput" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="09:00 AM - 05:30 PM">09:00 AM - 05:30 PM (General Day)</option>
-            <option value="08:30 AM - 05:00 PM">08:30 AM - 05:00 PM (Morning Batch)</option>
-            <option value="10:00 AM - 06:30 PM">10:00 AM - 06:30 PM (Field/Mobilisation)</option>
-            <option value="06:00 AM - 02:30 PM">06:00 AM - 02:30 PM (Morning Kitchen/HK)</option>
-            <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Hostel/Kitchen)</option>
-            <option value="08:00 PM - 08:00 AM">08:00 PM - 08:00 AM (Night Security/Warden)</option>
-          </select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Shift Start Time *</label>
+            <input type="time" id="desigModalShiftStart" required value="09:00" oninput="updateDesignationShiftDuration()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Shift End Time *</label>
+            <input type="time" id="desigModalShiftEnd" required value="17:30" oninput="updateDesignationShiftDuration()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Working / Shift Duration (Hours) *</label>
+            <input type="number" id="desigModalShiftHours" required min="0.5" max="24" step="0.25" value="8.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800" />
+            <p class="text-[10px] text-slate-500 mt-1">Start/end time se duration auto-calculate hoga; zarurat par admin ise manually adjust kar sakta hai. Overnight shift bhi supported hai.</p>
+          </div>
+          <input type="hidden" id="desigModalShiftInput" />
         </div>
 
         <div>
@@ -3179,6 +3184,32 @@ function doPost(e) {
       showToast(`Added "${titleVal}" to Designation Master!`, 'success');
     }
 
+    function parseDesignationShift(desig) {
+      const raw = String(desig?.defaultShift || '09:00 AM - 05:30 PM');
+      const m = raw.match(/(\d{1,2}):(\d{2})\s*(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      const to24 = (h, min, ap) => { let n = Number(h) % 12; if (String(ap).toUpperCase() === 'PM') n += 12; return `${String(n).padStart(2,'0')}:${String(min).padStart(2,'0')}`; };
+      const start = desig?.shiftStart || (m ? to24(m[1],m[2],m[3]) : '09:00');
+      const end = desig?.shiftEnd || (m ? to24(m[4],m[5],m[6]) : '17:30');
+      let a = Number(start.slice(0,2))*60 + Number(start.slice(3,5));
+      let b = Number(end.slice(0,2))*60 + Number(end.slice(3,5));
+      if (b <= a) b += 1440;
+      return { start, end, hours: (b-a)/60 };
+    }
+
+    function updateDesignationShiftDuration() {
+      const start = document.getElementById('desigModalShiftStart')?.value;
+      const end = document.getElementById('desigModalShiftEnd')?.value;
+      if (!start || !end) return;
+      let a = Number(start.slice(0,2))*60 + Number(start.slice(3,5));
+      let b = Number(end.slice(0,2))*60 + Number(end.slice(3,5));
+      if (b <= a) b += 1440;
+      const hours = (b-a)/60;
+      const field = document.getElementById('desigModalShiftHours');
+      if (field) field.value = Number(hours.toFixed(2));
+      const hidden = document.getElementById('desigModalShiftInput');
+      if (hidden) hidden.value = `${format24To12Hour(start)} - ${format24To12Hour(end)}`;
+    }
+
     function openQuickAddDesignationModal(targetSelectId) {
       if (!requireAdminPermission()) return;
       document.getElementById('designationModalTitle').textContent = 'Add New Designation';
@@ -3186,7 +3217,10 @@ function doPost(e) {
       document.getElementById('desigModalTargetSelectHidden').value = targetSelectId || '';
       document.getElementById('desigModalTitleInput').value = '';
       document.getElementById('desigModalCategoryInput').value = 'Training & Academics';
-      document.getElementById('desigModalShiftInput').value = '09:00 AM - 05:30 PM';
+      document.getElementById('desigModalShiftStart').value = '09:00';
+      document.getElementById('desigModalShiftEnd').value = '17:30';
+      document.getElementById('desigModalShiftHours').value = '8.5';
+      updateDesignationShiftDuration();
       document.getElementById('desigModalNoteInput').value = '';
       document.getElementById('designationModal').classList.remove('hidden');
     }
@@ -3201,7 +3235,11 @@ function doPost(e) {
       document.getElementById('desigModalTargetSelectHidden').value = '';
       document.getElementById('desigModalTitleInput').value = desig.title;
       document.getElementById('desigModalCategoryInput').value = desig.category;
-      document.getElementById('desigModalShiftInput').value = desig.defaultShift;
+      const shiftParts = parseDesignationShift(desig);
+      document.getElementById('desigModalShiftStart').value = shiftParts.start;
+      document.getElementById('desigModalShiftEnd').value = shiftParts.end;
+      document.getElementById('desigModalShiftHours').value = Number(desig.shiftHours || shiftParts.hours || 8);
+      updateDesignationShiftDuration();
       document.getElementById('desigModalNoteInput').value = desig.note || '';
       document.getElementById('designationModal').classList.remove('hidden');
     }
@@ -3218,7 +3256,11 @@ function doPost(e) {
       const targetSelectId = document.getElementById('desigModalTargetSelectHidden').value;
       const newTitle = document.getElementById('desigModalTitleInput').value.trim();
       const newCategory = document.getElementById('desigModalCategoryInput').value;
-      const newShift = document.getElementById('desigModalShiftInput').value;
+      const shiftStart = document.getElementById('desigModalShiftStart').value;
+      const shiftEnd = document.getElementById('desigModalShiftEnd').value;
+      const shiftHours = Number(document.getElementById('desigModalShiftHours').value);
+      const newShift = `${format24To12Hour(shiftStart)} - ${format24To12Hour(shiftEnd)}`;
+      if (!shiftStart || !shiftEnd || !(shiftHours > 0 && shiftHours <= 24)) { showToast('Please enter valid shift timing and duration.', 'error'); return; }
       const newNote = document.getElementById('desigModalNoteInput').value.trim() || 'Training Centre Role';
 
       if (!newTitle) return;
@@ -3229,7 +3271,7 @@ function doPost(e) {
 
         designationsList = designationsList.map(d =>
           d.id === existingId
-            ? { ...d, title: newTitle, category: newCategory, defaultShift: newShift, note: newNote }
+            ? { ...d, title: newTitle, category: newCategory, defaultShift: newShift, shiftStart, shiftEnd, shiftHours, note: newNote }
             : d
         );
 
@@ -3254,6 +3296,7 @@ function doPost(e) {
           title: newTitle,
           category: newCategory,
           defaultShift: newShift,
+          shiftStart, shiftEnd, shiftHours,
           note: newNote
         };
 
