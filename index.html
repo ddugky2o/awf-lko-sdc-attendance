@@ -554,7 +554,7 @@
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase tracking-wider">
             AWF LKO SDC Attendance-2026-27 &bull; Admin Master
           </div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Staff Roster, Designations, Logo, Shift Policy &amp; Drive</h2>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Staff Roster, Selfie Gallery, Designations, Logo, Shift Policy &amp; Drive</h2>
           <p class="text-xs text-slate-500">All updates save persistently across sessions/cloud and sync when connected.</p>
         </div>
 
@@ -564,6 +564,9 @@
           </button>
           <button type="button" onclick="setAdminSubTab('DESIGNATIONS')" id="adminSubTab-DESIGNATIONS" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
             🏷️ Designation Master (<span id="badgeDesignationCount">0</span>)
+          </button>
+          <button type="button" onclick="setAdminSubTab('GALLERY')" id="adminSubTab-GALLERY" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            📸 Selfie Gallery
           </button>
           <button type="button" onclick="setAdminSubTab('SETTINGS')" id="adminSubTab-SETTINGS" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
             ⚙️ Logo, Shift, PIN &amp; Drive
@@ -755,7 +758,26 @@
         </div>
       </div>
 
-      <!-- SUB-PANEL C: LOGO SLOT, SHIFT POLICY, ADMIN PIN & GOOGLE DRIVE -->
+      <!-- SUB-PANEL C: LAZY-LOADED SELFIE GALLERY (ADMIN ONLY) -->
+      <div id="adminPanel-GALLERY" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div><span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Attendance Evidence</span><h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Staff Selfie Gallery</h3><p class="text-xs text-slate-500 mt-1">Gallery sirf is tab ko kholne par load hoti hai. 20 photos per page; thumbnails lazy-load hongi.</p></div>
+            <button type="button" onclick="renderSelfieGallery(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">↻ Refresh Gallery</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label><input type="date" id="galleryFromDate" onchange="renderSelfieGallery(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label><input type="date" id="galleryToDate" onchange="renderSelfieGallery(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Staff Member</label><select id="galleryStaffFilter" onchange="renderSelfieGallery(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"><option value="ALL">All Staff</option></select></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Punch Type</label><select id="galleryPunchFilter" onchange="renderSelfieGallery(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"><option value="ALL">Check-In &amp; Check-Out</option><option value="IN">Check-In</option><option value="OUT">Check-Out</option></select></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><p id="galleryResultCount" class="text-xs text-slate-500">Open gallery to load selfies.</p><p class="text-[11px] text-amber-700">GPS details are shown only when location permission was granted at punch time.</p></div>
+        </div>
+        <div id="selfieGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <div class="flex items-center justify-center gap-3"><button id="galleryPrevBtn" type="button" onclick="changeGalleryPage(-1)" class="hidden px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">← Previous</button><span id="galleryPageLabel" class="text-xs text-slate-500"></span><button id="galleryNextBtn" type="button" onclick="changeGalleryPage(1)" class="hidden px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">Next →</button></div>
+      </div>
+
+      <!-- SUB-PANEL D: LOGO SLOT, SHIFT POLICY, ADMIN PIN & GOOGLE DRIVE -->
       <div id="adminPanel-SETTINGS" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left 7 Cols: Centre Branding, Custom Logo Slot & Shift Timing Policy -->
         <div class="lg:col-span-7 space-y-6">
@@ -1197,20 +1219,47 @@ function jsonResponse(obj) {
 
 function doGet(e) {
   try {
+    if (e && e.parameter && e.parameter.action === "GEOCODE") {
+      const lat = Number(e.parameter.lat), lng = Number(e.parameter.lng);
+      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return jsonResponse({ ok: false, error: "Invalid GPS coordinates" });
+      }
+      const result = Maps.newGeocoder().reverseGeocode(lat, lng);
+      const first = result && result.results && result.results[0];
+      return jsonResponse({ ok: true, locationName: first ? first.formatted_address : "" });
+    }
     const { stateSheet, logSheet } = getOrCreateMasterSheet();
     const raw = stateSheet.getRange("A1").getValue();
     const state = raw ? JSON.parse(raw) : null;
-    // Backward compatibility: expose legacy single-selfie URLs saved by the older backend.
+    // Restore separate selfie URLs and GPS metadata from AttendanceLogs for older state rows.
     if (state && Array.isArray(state.attendanceRecords)) {
       const rows = logSheet.getDataRange().getValues();
-      const legacyUrls = {};
-      for (let i = 1; i < rows.length; i++) if (rows[i][0] && rows[i][13]) {
-        const oldUrl = String(rows[i][13]);
-        const idMatch = oldUrl.match(/[-\w]{25,}/);
-        legacyUrls[String(rows[i][0])] = idMatch ? "https://drive.google.com/uc?export=view&id=" + idMatch[0] : oldUrl;
+      const legacy = {};
+      for (let i = 1; i < rows.length; i++) {
+        if (!rows[i][0]) continue;
+        const normalizeUrl = value => {
+          if (!value) return "";
+          const match = String(value).match(/[-\w]{25,}/);
+          return match ? "https://drive.google.com/uc?export=view&id=" + match[0] : String(value);
+        };
+        let checkInGeo = null, checkOutGeo = null;
+        try { if (rows[i][17]) checkInGeo = JSON.parse(String(rows[i][17])); } catch (_) {}
+        try { if (rows[i][18]) checkOutGeo = JSON.parse(String(rows[i][18])); } catch (_) {}
+        legacy[String(rows[i][0])] = {
+          oldUrl: normalizeUrl(rows[i][13]), checkInUrl: normalizeUrl(rows[i][15]),
+          checkOutUrl: normalizeUrl(rows[i][16]), checkInGeo, checkOutGeo,
+          checkInLocation: rows[i][19] || "", checkOutLocation: rows[i][20] || ""
+        };
       }
       state.attendanceRecords = state.attendanceRecords.map(r => {
-        if (!r.selfieDriveUrl && legacyUrls[String(r.id)]) r.selfieDriveUrl = legacyUrls[String(r.id)];
+        const old = legacy[String(r.id)] || {};
+        if (!r.selfieDriveUrl && old.oldUrl) r.selfieDriveUrl = old.oldUrl;
+        if (!r.checkInSelfieDriveUrl && old.checkInUrl) r.checkInSelfieDriveUrl = old.checkInUrl;
+        if (!r.checkOutSelfieDriveUrl && old.checkOutUrl) r.checkOutSelfieDriveUrl = old.checkOutUrl;
+        if (!r.checkInGeo && old.checkInGeo) r.checkInGeo = old.checkInGeo;
+        if (!r.checkOutGeo && old.checkOutGeo) r.checkOutGeo = old.checkOutGeo;
+        if (!r.checkInLocation && old.checkInLocation) r.checkInLocation = old.checkInLocation;
+        if (!r.checkOutLocation && old.checkOutLocation) r.checkOutLocation = old.checkOutLocation;
         return r;
       });
     }
@@ -1235,7 +1284,7 @@ function saveSelfieToDrive(folder, dataUrl, fileName) {
 }
 
 function upsertAttendanceRow(logSheet, rec) {
-  const headers = ["RecordID", "Date", "StaffID", "StaffName", "Designation", "CheckInTime", "CheckOutTime", "WorkHours", "DayCategory", "Status", "LateMinutes", "Location", "Remark", "SelfieDriveURL", "UpdatedAt", "CheckInSelfieDriveURL", "CheckOutSelfieDriveURL"];
+  const headers = ["RecordID", "Date", "StaffID", "StaffName", "Designation", "CheckInTime", "CheckOutTime", "WorkHours", "DayCategory", "Status", "LateMinutes", "Location", "Remark", "SelfieDriveURL", "UpdatedAt", "CheckInSelfieDriveURL", "CheckOutSelfieDriveURL", "CheckInGeoJSON", "CheckOutGeoJSON", "CheckInLocation", "CheckOutLocation"];
   logSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   const data = logSheet.getDataRange().getValues();
   let targetRow = -1;
@@ -1246,7 +1295,9 @@ function upsertAttendanceRow(logSheet, rec) {
     rec.checkInTime || "", rec.checkOutTime || "", rec.workHours || "-",
     rec.dayCategory || "", rec.status || "PRESENT", rec.lateMinutes || 0,
     rec.location || "", rec.remark || "", rec.selfieDriveUrl || "",
-    new Date().toISOString(), rec.checkInSelfieDriveUrl || "", rec.checkOutSelfieDriveUrl || ""];
+    new Date().toISOString(), rec.checkInSelfieDriveUrl || "", rec.checkOutSelfieDriveUrl || "",
+    rec.checkInGeo ? JSON.stringify(rec.checkInGeo) : "", rec.checkOutGeo ? JSON.stringify(rec.checkOutGeo) : "",
+    rec.checkInLocation || "", rec.checkOutLocation || ""];
   if (targetRow > 0) logSheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
   else logSheet.appendRow(rowValues);
 }
@@ -1281,7 +1332,12 @@ function doPost(e) {
           const saved = Object.assign({}, cleanState.attendanceRecords[idx], {
             selfieDriveUrl: rec.selfieDriveUrl || cleanState.attendanceRecords[idx].selfieDriveUrl || "",
             checkInSelfieDriveUrl: rec.checkInSelfieDriveUrl || cleanState.attendanceRecords[idx].checkInSelfieDriveUrl || "",
-            checkOutSelfieDriveUrl: rec.checkOutSelfieDriveUrl || cleanState.attendanceRecords[idx].checkOutSelfieDriveUrl || ""
+            checkOutSelfieDriveUrl: rec.checkOutSelfieDriveUrl || cleanState.attendanceRecords[idx].checkOutSelfieDriveUrl || "",
+            checkInGeo: rec.checkInGeo || cleanState.attendanceRecords[idx].checkInGeo || null,
+            checkOutGeo: rec.checkOutGeo || cleanState.attendanceRecords[idx].checkOutGeo || null,
+            checkInLocation: rec.checkInLocation || cleanState.attendanceRecords[idx].checkInLocation || "",
+            checkOutLocation: rec.checkOutLocation || cleanState.attendanceRecords[idx].checkOutLocation || "",
+            location: rec.location || cleanState.attendanceRecords[idx].location || ""
           });
           delete saved.checkInSelfie;
           delete saved.checkOutSelfie;
@@ -1388,6 +1444,9 @@ function doPost(e) {
     let rawCapturedImageElement = null;
     let finalWatermarkedDataUrl = null;
     let selectedPunchType = 'CHECK_IN';
+    let currentGeoData = null;
+    let selfieGalleryPage = 0;
+    const SELFIE_GALLERY_PAGE_SIZE = 20;
 
     // =========================================================================
     // PERSISTENT CACHE + MULTI-DEVICE MASTER APPS SCRIPT SYNC
@@ -1994,8 +2053,9 @@ function doPost(e) {
     }
 
     function setAdminSubTab(subTab) {
+      if (subTab === 'GALLERY' && !requireAdminPermission()) return;
       currentAdminSubTab = subTab;
-      ['STAFF', 'DESIGNATIONS', 'SETTINGS'].forEach(tab => {
+      ['STAFF', 'DESIGNATIONS', 'GALLERY', 'SETTINGS'].forEach(tab => {
         const btn = document.getElementById(`adminSubTab-${tab}`);
         const panel = document.getElementById(`adminPanel-${tab}`);
         if (tab === subTab) {
@@ -2006,6 +2066,12 @@ function doPost(e) {
           panel.classList.add('hidden');
         }
       });
+      if (subTab === 'GALLERY') {
+        populateGalleryStaffFilter();
+        const today = getLocalDateString();
+        if (!document.getElementById('galleryToDate').value) document.getElementById('galleryToDate').value = today;
+        renderSelfieGallery(true);
+      }
     }
 
     // =========================================================================
@@ -2418,9 +2484,9 @@ function doPost(e) {
 
     function setPunchType(type) {
       selectedPunchType = type;
+      currentGeoData = null; // each punch must obtain a fresh location
       const btnIn = document.getElementById('btnPunchIn');
       const btnOut = document.getElementById('btnPunchOut');
-
       if (type === 'CHECK_IN') {
         btnIn.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
         btnOut.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
@@ -2428,34 +2494,56 @@ function doPost(e) {
         btnOut.className = 'py-2.5 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition';
         btnIn.className = 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-slate-50 transition';
       }
+      if (rawCapturedImageElement) renderTimestampedSelfie(rawCapturedImageElement);
+    }
 
-      if (rawCapturedImageElement) {
-        renderTimestampedSelfie(rawCapturedImageElement);
+    async function reverseGeocodeLocation(lat, lng) {
+      try {
+        const base = getAppsScriptUrl();
+        if (!base) return '';
+        const url = `${base}?action=GEOCODE&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&_=${Date.now()}`;
+        const response = await fetch(url, { method: 'GET', cache: 'no-store' });
+        if (!response.ok) throw new Error('Location lookup unavailable');
+        const data = await response.json();
+        return data && data.ok ? (data.locationName || '') : '';
+      } catch (err) { return ''; }
+    }
+
+    function getLiveGeoPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('Geolocation is not supported'));
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+      });
+    }
+
+    async function captureCurrentGeoLocation(showMessages = true) {
+      if (showMessages) showToast('Fetching fresh GPS coordinates and location name...', 'info');
+      try {
+        const pos = await getLiveGeoPosition();
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const accuracy = Math.round(pos.coords.accuracy || 0);
+        const address = await reverseGeocodeLocation(lat, lng);
+        const locationName = address || `${centrePolicy.centreCode} (GPS address unavailable)`;
+        currentGeoData = { lat, lng, accuracy, locationName, capturedAt: new Date().toISOString(), source: 'browser-geolocation' };
+        const locationValue = `${locationName} | ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        document.getElementById('markLocationInput').value = locationValue;
+        if (rawCapturedImageElement) renderTimestampedSelfie(rawCapturedImageElement);
+        if (showMessages) showToast(address ? `GPS locked: ${locationName}` : 'GPS locked; address name unavailable, coordinates saved.', address ? 'success' : 'info');
+        return currentGeoData;
+      } catch (err) {
+        currentGeoData = null;
+        if (showMessages) showToast('GPS permission/location unavailable. Centre location will be recorded; GPS will be marked unavailable.', 'error');
+        throw err;
       }
     }
 
-    function detectLiveGPSLocation() {
-      if (!navigator.geolocation) {
-        showToast('Geolocation is not supported by your browser.', 'error');
-        return;
-      }
-      showToast('Fetching live GPS coordinates...', 'info');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lng = pos.coords.longitude.toFixed(5);
-          document.getElementById('markLocationInput').value = `${centrePolicy.centreCode} (Lat: ${lat}, Lng: ${lng})`;
-          if (rawCapturedImageElement) renderTimestampedSelfie(rawCapturedImageElement);
-          showToast('GPS coordinates locked onto attendance!', 'success');
-        },
-        () => {
-          showToast('Location permission denied. Using Centre Geo-Tag.', 'info');
-        },
-        { enableHighAccuracy: true, timeout: 6000 }
-      );
+    async function detectLiveGPSLocation() {
+      try { await captureCurrentGeoLocation(true); } catch (err) { /* user-facing message shown above */ }
     }
 
     async function startCameraStream() {
+      if (!currentGeoData) captureCurrentGeoLocation(false).catch(() => {});
       stopCameraStream();
       const video = document.getElementById('cameraVideo');
       const placeholder = document.getElementById('cameraPlaceholder');
@@ -2569,7 +2657,7 @@ function doPost(e) {
       ctx.textAlign = 'left';
       ctx.fillText(`AWF LKO ${punchLabel}`, 20, 29);
 
-      const bannerHeight = 72;
+      const bannerHeight = 88;
       const bannerY = targetHeight - bannerHeight;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
       ctx.fillRect(0, bannerY, targetWidth, bannerHeight);
@@ -2584,7 +2672,9 @@ function doPost(e) {
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '10px monospace';
-      ctx.fillText(`GEO: ${locText}`, 12, bannerY + 58);
+      ctx.fillText(`GEO: ${locText}`.slice(0, 72), 12, bannerY + 57);
+      const coordText = currentGeoData ? `GPS: ${currentGeoData.lat.toFixed(5)}, ${currentGeoData.lng.toFixed(5)} (±${currentGeoData.accuracy}m)` : 'GPS: NOT AVAILABLE';
+      ctx.fillText(coordText, 12, bannerY + 74);
 
       finalWatermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
 
@@ -2612,6 +2702,7 @@ function doPost(e) {
         return;
       }
 
+      try { await captureCurrentGeoLocation(false); } catch (geoErr) { currentGeoData = null; }
       renderTimestampedSelfie(rawCapturedImageElement);
 
       const now = new Date();
@@ -2650,6 +2741,10 @@ function doPost(e) {
             lateMinutes: lateMins,
             status: isLate ? 'LATE' : 'PRESENT',
             location: locationVal,
+            checkInLocation: locationVal,
+            checkOutLocation: '',
+            checkInGeo: currentGeoData ? { ...currentGeoData } : null,
+            checkOutGeo: null,
             remark: remarkVal,
             checkInSelfie: finalWatermarkedDataUrl,
             checkOutSelfie: null,
@@ -2684,6 +2779,8 @@ function doPost(e) {
           const updates = {
             checkOutTime: currentTimeStr,
             checkOutSelfie: finalWatermarkedDataUrl,
+            checkOutGeo: currentGeoData ? { ...currentGeoData } : null,
+            checkOutLocation: locationVal,
             workHours: durInfo.text,
             dayCategory: durInfo.dayCategory,
             remark: updatedRemark
@@ -3594,6 +3691,67 @@ function doPost(e) {
     }
 
     // =========================================================================
+    // ADMIN SELFIE GALLERY — on-demand, paginated, lazy-loaded thumbnails
+    // =========================================================================
+    function populateGalleryStaffFilter() {
+      const select = document.getElementById('galleryStaffFilter');
+      if (!select) return;
+      const current = select.value || 'ALL';
+      select.innerHTML = '<option value="ALL">All Staff</option>' + staffList.map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)} (${escapeHtml(st.id)})</option>`).join('');
+      select.value = staffList.some(st => st.id === current) ? current : 'ALL';
+    }
+
+    function getGallerySelfie(record, type) {
+      if (type === 'IN') return record.checkInSelfieDriveUrl || record.checkInSelfie || record.selfieDriveUrl || '';
+      return record.checkOutSelfieDriveUrl || record.checkOutSelfie || '';
+    }
+
+    function renderSelfieGallery(resetPage = false) {
+      if (!isAdminUnlocked) { showToast('Selfie Gallery is available only after Admin Unlock.', 'error'); return; }
+      const grid = document.getElementById('selfieGalleryGrid');
+      if (!grid) return;
+      if (resetPage) selfieGalleryPage = 0;
+      const from = document.getElementById('galleryFromDate')?.value || '';
+      const to = document.getElementById('galleryToDate')?.value || '';
+      const staffId = document.getElementById('galleryStaffFilter')?.value || 'ALL';
+      const punchFilter = document.getElementById('galleryPunchFilter')?.value || 'ALL';
+      const items = [];
+      attendanceRecords.filter(r => (!from || r.date >= from) && (!to || r.date <= to) && (staffId === 'ALL' || r.staffId === staffId)).forEach(r => {
+        if (punchFilter !== 'OUT') { const src = getGallerySelfie(r, 'IN'); if (src) items.push({ record: r, type: 'IN', src, geo: r.checkInGeo || null, time: r.checkInTime }); }
+        if (punchFilter !== 'IN') { const src = getGallerySelfie(r, 'OUT'); if (src) items.push({ record: r, type: 'OUT', src, geo: r.checkOutGeo || null, time: r.checkOutTime }); }
+      });
+      items.sort((a,b) => `${b.record.date} ${b.time || ''}`.localeCompare(`${a.record.date} ${a.time || ''}`));
+      const totalPages = Math.max(1, Math.ceil(items.length / SELFIE_GALLERY_PAGE_SIZE));
+      selfieGalleryPage = Math.min(selfieGalleryPage, totalPages - 1);
+      const pageItems = items.slice(selfieGalleryPage * SELFIE_GALLERY_PAGE_SIZE, (selfieGalleryPage + 1) * SELFIE_GALLERY_PAGE_SIZE);
+      document.getElementById('galleryResultCount').textContent = `${items.length} selfie(s) found • Showing ${items.length ? selfieGalleryPage * SELFIE_GALLERY_PAGE_SIZE + 1 : 0}–${Math.min((selfieGalleryPage + 1) * SELFIE_GALLERY_PAGE_SIZE, items.length)}`;
+      document.getElementById('galleryPageLabel').textContent = `Page ${selfieGalleryPage + 1} of ${totalPages}`;
+      document.getElementById('galleryPrevBtn').classList.toggle('hidden', selfieGalleryPage === 0 || !items.length);
+      document.getElementById('galleryNextBtn').classList.toggle('hidden', selfieGalleryPage >= totalPages - 1 || !items.length);
+      if (!pageItems.length) { grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">No selfie found for the selected filters. Older records without saved Drive URLs cannot be displayed here.</div>'; return; }
+      grid.innerHTML = pageItems.map(item => {
+        const r = item.record; const geo = item.geo;
+        const place = geo?.locationName || (item.type === 'IN' ? r.checkInLocation : r.checkOutLocation) || r.location || 'Location not available';
+        const mapUrl = geo?.lat != null && geo?.lng != null ? `https://www.google.com/maps?q=${encodeURIComponent(geo.lat + ',' + geo.lng)}` : '';
+        return `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><button type="button" onclick="openGallerySelfie('${escapeHtml(r.id)}','${item.type}')" class="block w-full bg-slate-950 aspect-[4/3] overflow-hidden"><img src="${escapeHtml(item.src)}" loading="lazy" decoding="async" alt="${item.type} selfie" class="w-full h-full object-cover" /></button><div class="p-4 space-y-2"><div class="flex items-center justify-between gap-2"><strong class="text-sm text-slate-900">${escapeHtml(r.staffName)} (${escapeHtml(r.staffId)})</strong><span class="text-[10px] font-extrabold px-2 py-1 rounded-full ${item.type === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">CHECK-${item.type}</span></div><p class="text-[11px] text-slate-500">${escapeHtml(r.role || '')} • ${escapeHtml(r.date)} • ${escapeHtml(item.time || '-')}</p><p class="text-xs text-slate-700">📍 ${escapeHtml(place)}</p><p class="text-[10px] text-slate-500">${geo?.lat != null ? `GPS ${Number(geo.lat).toFixed(5)}, ${Number(geo.lng).toFixed(5)} • Accuracy ±${geo.accuracy || '?'}m` : 'GPS coordinates not stored for this punch'}</p><div class="flex items-center justify-between gap-2">${mapUrl ? `<a class="text-[11px] font-bold text-indigo-600 hover:underline" href="${mapUrl}" target="_blank" rel="noopener">View Map ↗</a>` : '<span></span>'}<button type="button" onclick="openGallerySelfie('${escapeHtml(r.id)}','${item.type}')" class="text-[11px] font-bold text-slate-700 underline">View Photo</button></div></div></article>`;
+      }).join('');
+    }
+
+    function changeGalleryPage(delta) { selfieGalleryPage = Math.max(0, selfieGalleryPage + delta); renderSelfieGallery(false); }
+
+    function openGallerySelfie(recordId, type) {
+      const rec = attendanceRecords.find(r => r.id === recordId); if (!rec) return;
+      const src = getGallerySelfie(rec, type); if (!src) return;
+      const geo = type === 'IN' ? rec.checkInGeo : rec.checkOutGeo;
+      document.getElementById('modalSelfieTitle').textContent = `${rec.staffName} (${rec.staffId}) — ${type === 'IN' ? 'Check-In' : 'Check-Out'}`;
+      document.getElementById('modalSelfieSubtitle').textContent = `${rec.date} | ${type === 'IN' ? rec.checkInTime : rec.checkOutTime || '-'}`;
+      document.getElementById('modalSelfieImage').src = src;
+      const punchLocation = type === 'IN' ? (rec.checkInLocation || rec.location) : (rec.checkOutLocation || rec.location);
+      document.getElementById('modalSelfieMeta').textContent = `${geo?.locationName || punchLocation || 'Location unavailable'}${geo?.lat != null ? ` • GPS ${geo.lat}, ${geo.lng} (±${geo.accuracy || '?'}m)` : ' • GPS unavailable'}`;
+      document.getElementById('selfieModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
     // MODALS (SELFIE LIGHTBOX & CONFIRMATION DIALOG)
     // =========================================================================
     function openSelfieModal(recordId) {
@@ -3650,6 +3808,9 @@ function doPost(e) {
     window.onMarkStaffChange = onMarkStaffChange;
     window.setPunchType = setPunchType;
     window.detectLiveGPSLocation = detectLiveGPSLocation;
+    window.renderSelfieGallery = renderSelfieGallery;
+    window.changeGalleryPage = changeGalleryPage;
+    window.openGallerySelfie = openGallerySelfie;
     window.startCameraStream = startCameraStream;
     window.capturePhotoFromVideo = capturePhotoFromVideo;
     window.handleSelfieFileUpload = handleSelfieFileUpload;
