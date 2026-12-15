@@ -1197,9 +1197,23 @@ function jsonResponse(obj) {
 
 function doGet(e) {
   try {
-    const { stateSheet } = getOrCreateMasterSheet();
+    const { stateSheet, logSheet } = getOrCreateMasterSheet();
     const raw = stateSheet.getRange("A1").getValue();
     const state = raw ? JSON.parse(raw) : null;
+    // Backward compatibility: expose legacy single-selfie URLs saved by the older backend.
+    if (state && Array.isArray(state.attendanceRecords)) {
+      const rows = logSheet.getDataRange().getValues();
+      const legacyUrls = {};
+      for (let i = 1; i < rows.length; i++) if (rows[i][0] && rows[i][13]) {
+        const oldUrl = String(rows[i][13]);
+        const idMatch = oldUrl.match(/[-\w]{25,}/);
+        legacyUrls[String(rows[i][0])] = idMatch ? "https://drive.google.com/uc?export=view&id=" + idMatch[0] : oldUrl;
+      }
+      state.attendanceRecords = state.attendanceRecords.map(r => {
+        if (!r.selfieDriveUrl && legacyUrls[String(r.id)]) r.selfieDriveUrl = legacyUrls[String(r.id)];
+        return r;
+      });
+    }
     return jsonResponse({ ok: true, state });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
@@ -1207,79 +1221,91 @@ function doGet(e) {
 }
 
 function saveSelfieToDrive(folder, dataUrl, fileName) {
-  if (!dataUrl || !dataUrl.startsWith("data:image")) return "";
+  if (!dataUrl || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(dataUrl)) return "";
   const parts = dataUrl.split(",");
-  const mimeMatch = parts[0].match(/data:(.*?);base64/);
+  const mimeMatch = parts[0].match(/data:(.*?);base64/i);
   const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
   const bytes = Utilities.base64Decode(parts[1]);
   const blob = Utilities.newBlob(bytes, mimeType, fileName);
   const existing = folder.getFilesByName(fileName);
-  while (existing.hasNext()) {
-    existing.next().setTrashed(true);
-  }
+  while (existing.hasNext()) existing.next().setTrashed(true);
   const file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return file.getUrl();
+  return "https://drive.google.com/uc?export=view&id=" + file.getId();
 }
 
 function upsertAttendanceRow(logSheet, rec) {
+  const headers = ["RecordID", "Date", "StaffID", "StaffName", "Designation", "CheckInTime", "CheckOutTime", "WorkHours", "DayCategory", "Status", "LateMinutes", "Location", "Remark", "SelfieDriveURL", "UpdatedAt", "CheckInSelfieDriveURL", "CheckOutSelfieDriveURL"];
+  logSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   const data = logSheet.getDataRange().getValues();
   let targetRow = -1;
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(rec.id)) {
-      targetRow = i + 1;
-      break;
-    }
+    if (String(data[i][0]) === String(rec.id)) { targetRow = i + 1; break; }
   }
-  const rowValues = [
-    rec.id,
-    rec.date,
-    rec.staffId,
-    rec.staffName,
-    rec.role,
-    rec.checkInTime || "",
-    rec.checkOutTime || "",
-    rec.workHours || "-",
-    rec.dayCategory || "",
-    rec.status || "PRESENT",
-    rec.lateMinutes || 0,
-    rec.location || "",
-    rec.remark || "",
-    rec.selfieDriveUrl || "",
-    new Date().toISOString()
-  ];
-  if (targetRow > 0) {
-    logSheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
-  } else {
-    logSheet.appendRow(rowValues);
-  }
+  const rowValues = [rec.id, rec.date, rec.staffId, rec.staffName, rec.role,
+    rec.checkInTime || "", rec.checkOutTime || "", rec.workHours || "-",
+    rec.dayCategory || "", rec.status || "PRESENT", rec.lateMinutes || 0,
+    rec.location || "", rec.remark || "", rec.selfieDriveUrl || "",
+    new Date().toISOString(), rec.checkInSelfieDriveUrl || "", rec.checkOutSelfieDriveUrl || ""];
+  if (targetRow > 0) logSheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
+  else logSheet.appendRow(rowValues);
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
   try {
     const payload = JSON.parse(e.postData.contents || "{}");
     const { stateSheet, logSheet, folder } = getOrCreateMasterSheet();
+    let rec = Object.assign({}, payload.record || {});
+    let savedDriveUrl = "";
 
     if (payload.action === "PUNCH") {
-      const rec = Object.assign({}, payload.record || {});
-      const imgData = rec.checkOutSelfie || rec.checkInSelfie || "";
-      const tag = payload.punchType === "CHECK_OUT" ? "OUT" : "IN";
+      const isOut = payload.punchType === "CHECK_OUT";
+      const imageData = isOut ? (rec.checkOutSelfie || "") : (rec.checkInSelfie || "");
+      const tag = isOut ? "OUT" : "IN";
       const fileName = (rec.date || "DATE") + "_" + (rec.staffId || "STAFF") + "_" + tag + ".jpg";
-      const driveUrl = saveSelfieToDrive(folder, imgData, fileName);
-      if (driveUrl) {
-        rec.selfieDriveUrl = driveUrl;
-      }
-      upsertAttendanceRow(logSheet, rec);
+      savedDriveUrl = saveSelfieToDrive(folder, imageData, fileName);
+      if (!savedDriveUrl) throw new Error("Selfie image was not received or could not be decoded by Apps Script.");
+      if (isOut) rec.checkOutSelfieDriveUrl = savedDriveUrl;
+      else rec.checkInSelfieDriveUrl = savedDriveUrl;
+      rec.selfieDriveUrl = savedDriveUrl;
     }
 
     if (payload.state) {
-      const cleanState = Object.assign({}, payload.state, { lastSyncedAt: new Date().toISOString() });
+      const cleanState = Object.assign({}, payload.state);
+      if (!Array.isArray(cleanState.attendanceRecords)) cleanState.attendanceRecords = [];
+      if (payload.action === "PUNCH") {
+        const idx = cleanState.attendanceRecords.findIndex(r => String(r.id) === String(rec.id));
+        if (idx >= 0) {
+          const saved = Object.assign({}, cleanState.attendanceRecords[idx], {
+            selfieDriveUrl: rec.selfieDriveUrl || cleanState.attendanceRecords[idx].selfieDriveUrl || "",
+            checkInSelfieDriveUrl: rec.checkInSelfieDriveUrl || cleanState.attendanceRecords[idx].checkInSelfieDriveUrl || "",
+            checkOutSelfieDriveUrl: rec.checkOutSelfieDriveUrl || cleanState.attendanceRecords[idx].checkOutSelfieDriveUrl || ""
+          });
+          delete saved.checkInSelfie;
+          delete saved.checkOutSelfie;
+          cleanState.attendanceRecords[idx] = saved;
+          rec = saved;
+        }
+      }
+      // Keep image bytes out of the shared state: the Drive URLs are the durable proof.
+      cleanState.attendanceRecords = cleanState.attendanceRecords.map(r => {
+        const item = Object.assign({}, r);
+        delete item.checkInSelfie;
+        delete item.checkOutSelfie;
+        return item;
+      });
+      cleanState.lastSyncedAt = new Date().toISOString();
       stateSheet.getRange("A1").setValue(JSON.stringify(cleanState));
     }
 
-    return jsonResponse({ ok: true, syncedAt: new Date().toISOString() });
+    if (payload.action === "PUNCH") upsertAttendanceRow(logSheet, rec);
+    return jsonResponse({ ok: true, syncedAt: new Date().toISOString(), selfieSaved: payload.action === "PUNCH" ? !!savedDriveUrl : null, selfieUrl: savedDriveUrl });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
+  } finally {
+    lock.releaseLock();
   }
 }`;
 
@@ -1422,12 +1448,19 @@ function doPost(e) {
     }
 
     function buildSharedMasterState() {
-      return {
-        centrePolicy,
-        designationsList,
-        staffList,
-        attendanceRecords
-      };
+      const compactAttendance = attendanceRecords.map(record => {
+        const copy = { ...record };
+        delete copy.checkInSelfie;
+        delete copy.checkOutSelfie;
+        return copy;
+      });
+      return { centrePolicy, designationsList, staffList, attendanceRecords: compactAttendance };
+    }
+
+    function getRecordSelfieSrc(record, prefer = 'OUT') {
+      if (!record) return '';
+      if (prefer === 'OUT') return record.checkOutSelfie || record.checkOutSelfieDriveUrl || record.checkInSelfie || record.checkInSelfieDriveUrl || record.selfieDriveUrl || '';
+      return record.checkInSelfie || record.checkInSelfieDriveUrl || record.checkOutSelfie || record.checkOutSelfieDriveUrl || record.selfieDriveUrl || '';
     }
 
     function applyRemoteMasterState(remoteState) {
@@ -1497,6 +1530,18 @@ function doPost(e) {
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyData
         });
+        if (extraPayload.action === 'PUNCH') {
+          await new Promise(resolve => setTimeout(resolve, 1400));
+          await pullFromMasterAppsScript(true);
+          const savedRecord = attendanceRecords.find(r => r.id === extraPayload.record?.id);
+          const verifiedUrl = extraPayload.punchType === 'CHECK_OUT'
+            ? savedRecord?.checkOutSelfieDriveUrl
+            : savedRecord?.checkInSelfieDriveUrl;
+          if (!verifiedUrl) {
+            updateMasterSyncPill('⚠️ Selfie not verified in Drive', 'amber');
+            return false;
+          }
+        }
         isMasterSyncActive = true;
         updateMasterSyncPill('✅ Master Drive: Live', 'emerald');
         if (notifySuccess) {
@@ -2260,7 +2305,7 @@ function doPost(e) {
         let durationCell = `<span class="text-xs text-slate-400">-</span>`;
 
         if (record) {
-          const thumbSrc = record.checkOutSelfie || record.checkInSelfie;
+          const thumbSrc = getRecordSelfieSrc(record);
           selfieCell = `
             <button onclick="openSelfieModal('${record.id}')" title="Inspect Geo-Timestamped Selfie" class="group relative w-12 h-11 rounded-xl overflow-hidden border border-slate-300 shadow-sm focus:outline-none">
               <img src="${thumbSrc}" alt="${staff.name}" class="w-full h-full object-cover group-hover:scale-105 transition" />
@@ -2613,14 +2658,17 @@ function doPost(e) {
 
           attendanceRecords = [newRecord, ...attendanceRecords];
           saveToLocalCache();
-          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_IN', record: newRecord }, false);
-
-          showToast(
-            isLate
-              ? `Check-In saved! Marked Late (+${lateMins} mins) at ${currentTimeStr}.`
-              : `On-Time Check-In saved for ${staff.name} at ${currentTimeStr}!`,
-            'success'
-          );
+          const cloudSaved = await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_IN', record: newRecord }, false);
+          if (cloudSaved) {
+            showToast(
+              isLate
+                ? `Check-In and selfie saved to central Drive! Late (+${lateMins} mins) at ${currentTimeStr}.`
+                : `Check-In and selfie saved to central Drive for ${staff.name}!`,
+              'success'
+            );
+          } else {
+            showToast('Selfie captured locally, but central Drive did not confirm it. Keep this page open and retry Sync Now.', 'error');
+          }
         } else {
           if (!existingToday) {
             showToast(`No Check-In found for ${staff.name} today. Please Check-In first.`, 'error');
@@ -2644,9 +2692,12 @@ function doPost(e) {
           const mergedRecord = { ...existingToday, ...updates };
           attendanceRecords = attendanceRecords.map(r => r.id === docId ? mergedRecord : r);
           saveToLocalCache();
-          await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_OUT', record: mergedRecord }, false);
-
-          showToast(`Check-Out saved for ${staff.name} (${durInfo.text} — ${durInfo.dayCategory})!`, 'success');
+          const cloudSaved = await pushToMasterAppsScript({ action: 'PUNCH', punchType: 'CHECK_OUT', record: mergedRecord }, false);
+          if (cloudSaved) {
+            showToast(`Check-Out and selfie saved to central Drive for ${staff.name} (${durInfo.text} — ${durInfo.dayCategory})!`, 'success');
+          } else {
+            showToast('Check-Out captured locally, but central Drive did not confirm the selfie. Please retry Sync Now.', 'error');
+          }
         }
 
         renderDashboard();
@@ -2822,7 +2873,7 @@ function doPost(e) {
           tr.innerHTML = `
             <td class="py-2.5 px-4">
               <button onclick="openSelfieModal('${rec.id}')" class="w-11 h-10 rounded-lg overflow-hidden border border-slate-300">
-                <img src="${rec.checkOutSelfie || rec.checkInSelfie}" alt="${rec.staffName}" class="w-full h-full object-cover" />
+                <img src="${getRecordSelfieSrc(rec)}" alt="${rec.staffName}" class="w-full h-full object-cover" />
               </button>
             </td>
             <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${rec.date}</td>
@@ -2928,7 +2979,7 @@ function doPost(e) {
             'Late By (Minutes)': lateMins,
             'Geo Location': r.location,
             'Remarks': r.remark || '',
-            'Selfie Proof': r.checkInSelfie ? 'VERIFIED' : 'NO'
+            'Selfie Proof': (r.checkInSelfie || r.checkInSelfieDriveUrl || r.selfieDriveUrl) ? 'VERIFIED' : 'NO'
           };
         });
 
@@ -3550,7 +3601,7 @@ function doPost(e) {
       if (!rec) return;
       document.getElementById('modalSelfieTitle').textContent = `${rec.staffName} (${rec.staffId}) — ${rec.role}`;
       document.getElementById('modalSelfieSubtitle').textContent = `Date: ${rec.date} | In: ${rec.checkInTime} | Out: ${rec.checkOutTime || 'Pending'}`;
-      document.getElementById('modalSelfieImage').src = rec.checkOutSelfie || rec.checkInSelfie;
+      document.getElementById('modalSelfieImage').src = getRecordSelfieSrc(rec);
       document.getElementById('modalSelfieMeta').textContent = `Geo-Tag: ${rec.location} • ${rec.remark || ''}`;
       document.getElementById('selfieModal').classList.remove('hidden');
     }
